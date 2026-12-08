@@ -2,7 +2,8 @@
 
 ## Key Facts
 - **What:** Daily Minnesota map-guessing game. 5 clues a day: click the map, score by distance.
-- **Status:** Requirements done (2026-12-08). Not planned or built yet.
+- **Status:** Planned (2026-12-08): `docs/plans/2026-12-08-001-feat-mn-trivia-v1-plan.md`. Not built yet.
+- **Stack:** no-build static HTML/JS (no Node here); Python 3.14 scripts for map, facts, schedule
 - **Requirements:** `docs/brainstorms/mn-trivia-requirements.md` (source of truth for product behavior)
 - **Hosting:** GitHub Pages (static, no backend)
 - **Content:** `content/facts/` — Claude drafts, owner approves. Only `approved` facts are scheduled.
