@@ -39,7 +39,7 @@ export function shareText({ puzzleNumber, levelKey, cluePoints, url }) {
   const squares = cluePoints.map((points) => squareFor(points, levelKey)).join('');
   const format = (n) => n.toLocaleString('en-US');
   return [
-    `Ten Thousand Clues #${puzzleNumber} (${LEVELS[levelKey].name}) ${format(total)}/${format(maxTotal(levelKey))}`,
+    `10,000 Clues #${puzzleNumber} (${LEVELS[levelKey].name}) ${format(total)}/${format(maxTotal(levelKey))}`,
     squares,
     url,
   ].filter(Boolean).join('\n');

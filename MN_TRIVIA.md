@@ -1,7 +1,7 @@
-# Ten Thousand Clues — Project Guide
+# 10,000 Clues — Project Guide
 
 ## Key Facts
-- **Name:** Ten Thousand Clues (repo folder stays `MN Trivia`; storage key `mntrivia:v1` is internal and unchanged)
+- **Name:** 10,000 Clues (repo folder stays `MN Trivia`; storage key `mntrivia:v1` is internal and unchanged)
 - **What:** Daily Minnesota map-guessing game. 5 clues a day: click the map, score by distance.
 - **Status:** Planned (2026-12-08): `docs/plans/2026-12-08-001-feat-mn-trivia-v1-plan.md`. Not built yet.
 - **Stack:** no-build static HTML/JS (no Node here); Python 3.14 scripts for map, facts, schedule

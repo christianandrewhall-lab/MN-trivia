@@ -57,31 +57,6 @@ function createCrosshair([left, top, width, height]) {
   };
 }
 
-const TREE_SPACING = 24; // map units between pines along the border
-
-// Pines planted along the state outline; CSS shows them only in the Northwoods theme.
-function plantTreeline(svg, statePath) {
-  const defs = svgElement('defs');
-  const pine = svgElement('g', { id: 'pine' });
-  pine.append(
-    svgElement('rect', { x: -1.5, y: -4, width: 3, height: 5, fill: '#5a3e22', stroke: 'none' }),
-    svgElement('polygon', { points: '0,-26 -6,-14 6,-14' }),
-    svgElement('polygon', { points: '0,-20 -8,-9 8,-9' }),
-    svgElement('polygon', { points: '0,-14 -10,-3 10,-3' }),
-  );
-  defs.append(pine);
-  const treeline = svgElement('g', { class: 'treeline' });
-  const totalLength = statePath.getTotalLength();
-  for (let i = 0, distance = 0; distance < totalLength; i++, distance += TREE_SPACING) {
-    const { x, y } = statePath.getPointAtLength(distance);
-    // Deterministic size jitter so the line looks like a forest, not a fence.
-    const scale = (0.95 + 0.4 * Math.abs(Math.sin(i * 12.9898))).toFixed(2);
-    treeline.append(svgElement('use', { href: '#pine', transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${scale})` }));
-  }
-  svg.insertBefore(defs, svg.firstChild);
-  return treeline;
-}
-
 // Renders an unlabeled Minnesota map; labels exist but are hidden until toggled on.
 export function createMap(container, mapData, labels, onPick) {
   const { projection } = mapData;
@@ -94,11 +69,9 @@ export function createMap(container, mapData, labels, onPick) {
   const landmarkLabels = labelGroup('landmarks', labels.landmarks, projection, 0);
   const marks = svgElement('g', { class: 'marks' });
   const crosshair = createCrosshair(mapData.viewBox);
-  const statePath = svgElement('path', { d: mapData.state, class: 'state' });
-  svg.append(counties, statePath, landmarkLabels, cityLabels, marks, crosshair.group);
+  svg.append(counties, svgElement('path', { d: mapData.state, class: 'state' }),
+    landmarkLabels, cityLabels, marks, crosshair.group);
   container.replaceChildren(svg);
-  // Needs the path in the document to measure it; trees sit under labels and pins.
-  statePath.after(plantTreeline(svg, statePath));
 
   const toMapPoint = (event) => {
     const point = svg.createSVGPoint();
