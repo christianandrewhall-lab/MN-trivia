@@ -128,7 +128,7 @@ Puzzle states: `not started → in progress (level locked, guesses 1–5 saved) 
 
 ## Implementation Units
 
-- [ ] **Unit 1: Core logic (geo, scoring, daily)**
+- [x] **Unit 1: Core logic (geo, scoring, daily)**
 
 **Goal:** Pure functions with no screen code, used by everything else.
 **Requirements:** R1, R2, R3, R7, R8, R11, R12
@@ -147,7 +147,7 @@ Puzzle states: `not started → in progress (level locked, guesses 1–5 saved) 
 - Happy path: share text has #, level, score/max and 5 squares, and none of the answer names. Square thresholds checked at 80% and 50% boundaries.
 **Verification:** `tests/index.html` shows all passing when opened through the local server.
 
-- [ ] **Unit 2: Map data and labels**
+- [x] **Unit 2: Map data and labels**
 
 **Goal:** A Minnesota county map with no labels, plus label data for the toggles.
 **Requirements:** R9, R10, success criterion "map gives nothing away"
@@ -180,7 +180,7 @@ Puzzle states: `not started → in progress (level locked, guesses 1–5 saved) 
 - Error path: not enough approved facts for a full day → stops cleanly and says how many more are needed.
 **Verification:** The validator passes on `facts.json`, and `schedule.json` covers 2026-12-09 → 2026-12-14.
 
-- [ ] **Unit 4: Saving, progress and stats**
+- [x] **Unit 4: Saving, progress and stats**
 
 **Goal:** No accounts. Everything is saved in the browser.
 **Requirements:** R4, R11a, R13, R14
@@ -196,7 +196,7 @@ Puzzle states: `not started → in progress (level locked, guesses 1–5 saved) 
 - Error path: browser storage blocked or damaged → the game still plays, a "progress won't be saved" note shows, and nothing crashes.
 **Verification:** The tests pass. A manual reload partway through a puzzle continues it.
 
-- [ ] **Unit 5: Game UI**
+- [x] **Unit 5: Game UI**
 
 **Goal:** A puzzle a new player can finish in 3–5 minutes on a phone or a desktop.
 **Requirements:** R3, R5, R6, R8, R10, R11a, R12, R14, success criteria for play time and phone + desktop
