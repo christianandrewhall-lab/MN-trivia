@@ -1,0 +1,35 @@
+[
+  {
+    "id": "geo-0001",
+    "clue": "Here you can walk across the Mississippi River on stepping stones.",
+    "answer": "Itasca State Park (Mississippi Headwaters)",
+    "lat": 47.2394,
+    "lon": -95.2075,
+    "category": "geography",
+    "explanation": "The Mississippi starts as a small stream flowing out of Lake Itasca, about 2,340 river miles from the Gulf of Mexico.",
+    "source": "https://www.dnr.state.mn.us/state_parks/park.html?id=spk00181",
+    "status": "draft"
+  },
+  {
+    "id": "his-0001",
+    "clue": "This lighthouse on the North Shore was built after a 1905 storm wrecked many ships.",
+    "answer": "Split Rock Lighthouse",
+    "lat": 47.2000,
+    "lon": -91.3672,
+    "category": "history",
+    "explanation": "The November 1905 Mataafa Storm damaged about 29 ships on Lake Superior. Split Rock Lighthouse was finished in 1910.",
+    "source": "https://www.mnhs.org/splitrock",
+    "status": "draft"
+  },
+  {
+    "id": "food-0001",
+    "clue": "A museum in this town is all about a famous canned meat.",
+    "answer": "Austin (SPAM Museum)",
+    "lat": 43.6694,
+    "lon": -92.9747,
+    "category": "food",
+    "explanation": "Hormel Foods, which makes SPAM, has its headquarters in Austin. The free SPAM Museum is downtown.",
+    "source": "https://www.spam.com/museum",
+    "status": "draft"
+  }
+]
