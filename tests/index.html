@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>MN Trivia — core tests</title>
+  <style>
+    body { font: 14px system-ui, sans-serif; margin: 2rem; }
+    .ok { color: #1a7f37; } .fail { color: #cf222e; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1 id="summary">Running…</h1>
+  <ul id="results"></ul>
+  <script type="module">
+    import { done } from './core.test.js';
+    const results = await done;
+    const failed = results.filter((r) => !r.ok);
+    document.getElementById('summary').textContent =
+      `${results.length - failed.length}/${results.length} passed`;
+    document.getElementById('summary').className = failed.length ? 'fail' : 'ok';
+    document.getElementById('results').innerHTML = results.map((r) =>
+      `<li class="${r.ok ? 'ok' : 'fail'}">${r.ok ? '✓' : '✗'} ${r.name}${r.ok ? '' : ` — ${r.error}`}</li>`).join('');
+    window.testResults = results;
+  </script>
+</body>
+</html>
