@@ -12,25 +12,26 @@ A free, browser-based daily puzzle about Minnesota. Each day, players get 5 clue
 
 **Daily Puzzle**
 - R1. Each calendar day (US Central Time) has one puzzle of 5 clues. Every player gets the same clues on the same day.
-- R2. Puzzle #1 is the launch date. Puzzle numbers count up from there.
+- R2. Puzzle #1 is the launch date, 2026-12-09. Puzzle numbers count up from there.
 - R3. A player can open any past day's puzzle from an archive. Future days are never available.
-- R4. A puzzle is played once per day per difficulty. The result is saved and shown again if the player comes back.
+- R4. Each day's puzzle can be played once. The result is saved and shown again if the player comes back.
 
 **Gameplay**
 - R5. Each clue shows short text, such as "The Mississippi River starts here." The player clicks one spot on a Minnesota map and confirms the guess.
 - R6. After each guess, the game shows the correct spot, a line from the guess to the answer, the distance in miles, points earned, a 1–2 sentence explanation, and a source link.
-- R7. Points per clue go down as distance goes up. A perfect guess gives the maximum points. The total is the sum of 5 clues.
+- R7. Points per clue go down as distance goes up. A perfect guess gives the maximum points for the player's level (R11). The total is the sum of 5 clues.
 - R8. The end screen shows the total score, a summary of each clue, and a Share button. Share copies a text/emoji result with the puzzle #, difficulty and score, but never the answers.
 
 **Map & Difficulty**
 - R9. The map shows Minnesota only, with state and county outlines. It shows no place names unless the label settings turn them on, so the map never gives away answers.
 - R10. Label toggles: **City names** on/off and **Major landmarks** (big lakes, rivers, state parks) on/off.
-- R11. Difficulty is Easy, Medium or Hard. It sets the scoring radius (Easy is forgiving, Hard is strict) and the default labels: Easy shows cities and landmarks, Medium shows landmarks only, Hard shows no labels.
-- R12. The difficulty is shown in the share text and the results, so scores are compared at the same difficulty.
+- R11. The labels set the level. There is no separate picker. **Hard** = no labels, max 1,000 points per clue (5,000 total). **Medium** = landmarks only, max 800 (4,000). **Easy** = city names on, with or without landmarks, max 600 (3,000).
+- R11a. The level is locked when the player makes their first guess. Labels can't be changed until the puzzle is over.
+- R12. The level is shown in the results and the share text.
 
 **Player Data**
 - R13. No accounts. Results, streak (days in a row played), and settings are saved in the browser.
-- R14. Stats screen: games played, current streak, best streak, average score per difficulty.
+- R14. Stats screen: games played, current streak, best streak, average score per level.
 
 **Content (Fact Bank)**
 - R15. Each fact has: clue text, answer name, coordinates, category (geography, history, sports, culture, nature, food, etc.), explanation, source URL and review status.
@@ -40,7 +41,7 @@ A free, browser-based daily puzzle about Minnesota. Each day, players get 5 clue
 
 ## Success Criteria
 - A new player can finish a daily puzzle in about 3–5 minutes without instructions.
-- Approved facts always cover at least 30 days ahead of today.
+- At launch: 30 approved facts (6 days of puzzles). After launch, new batches keep approved facts ahead of today.
 - With labels off, a player can't answer a clue just by reading the map.
 - It runs on phones and desktop computers, and is hosted for free.
 
@@ -55,7 +56,8 @@ A free, browser-based daily puzzle about Minnesota. Each day, players get 5 clue
 - **Map click guessing** (not multiple choice): the core of the game.
 - **Daily format** over unlimited play: brings players back each day and makes scores shareable. The archive gives replay without spoiling future puzzles.
 - **Unlabeled map by default on Hard**: a normal web map shows town names and gives answers away. Labels are a difficulty setting.
-- **Difficulty = labels + scoring radius, same clues**: keeps content at about 1,800 facts per year instead of about 5,500.
+- **Labels set the level and the max points, same clues for everyone**: fewer settings, a fair penalty for using labels, and content stays at about 1,800 facts per year instead of about 5,500.
+- **Level locks at the first guess**: stops a player from turning labels on for one hard clue and off again.
 - **Claude drafts, owner reviews**: the only practical way to write ~5 facts a day. Reviewing is the main ongoing work.
 - **Static hosting (GitHub Pages)**: no server and no cost. The daily puzzle is picked from the date in the browser.
 
@@ -66,14 +68,13 @@ A free, browser-based daily puzzle about Minnesota. Each day, players get 5 clue
 ## Outstanding Questions
 
 ### Resolve Before Planning
-- [Affects R10–R12][User decision] When a player changes label toggles by hand (for example, turns cities on in Hard), does their result still count as Hard? Suggested default: any label change makes it "Custom," and the share text says so.
-- [Affects R2][User decision] Target launch date and how many approved days are needed at launch (suggested: 30).
+- None. (2026-12-08: labels set the level and max points; launch is 2026-12-09 with 30 facts.)
 
 ### Deferred to Planning
-- [Affects R7, R11][Technical] Scoring curve and radius for each difficulty (for example, max 1000 points per clue, with full points within X miles).
+- [Affects R7][Technical] Scoring curve: how fast points drop with distance (the same curve for every level, scaled to that level's max).
 - [Affects R9][Needs research] Where the map data comes from, and whether to use a drawn map (SVG) or a web map library.
 - [Affects R1, R17, R18][Technical] How the daily schedule is made: a pre-built calendar file, or picked from the date in the browser.
 - [Affects R16][Technical] The review process: file format and how facts are marked approved.
 
 ## Next Steps
--> Resume /ce:brainstorm to answer the 2 open user questions, then /ce:plan
+-> /ce:plan (target: playable on GitHub Pages by 2026-12-09)

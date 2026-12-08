@@ -6,7 +6,8 @@
 - **Requirements:** `docs/brainstorms/mn-trivia-requirements.md` (source of truth for product behavior)
 - **Hosting:** GitHub Pages (static, no backend)
 - **Content:** `content/facts/` — Claude drafts, owner approves. Only `approved` facts are scheduled.
-- **Difficulty:** Easy/Med/Hard = label defaults + scoring radius (same clues for all)
+- **Levels:** Labels set the level. Hard = no labels (max 5,000), Medium = landmarks only (4,000), Easy = cities on (3,000). Locked at the first guess.
+- **Launch:** 2026-12-09 with 30 approved facts (6 days)
 
 ## Layout
 | Path | Purpose |
@@ -17,10 +18,6 @@
 | `src/` | App source (stack chosen in planning) |
 | `public/` | Static assets (map data, icons) |
 
-## Open Decisions
-- Do manual label changes make a result "Custom"?
-- Launch date and how many approved days are needed at launch (~30 suggested)
-
 ## Next Steps
-1. Answer the open decisions, then run `/ce:plan` on the requirements doc
-2. Draft the first batch of facts for review
+1. `/ce:plan` the requirements doc
+2. Draft 30 facts for review (can happen at the same time as the build)
