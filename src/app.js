@@ -234,6 +234,31 @@ function openDialog(id) {
 document.querySelectorAll('[data-open]').forEach((button) =>
   button.addEventListener('click', () => openDialog(button.dataset.open)));
 
+// --- theme --------------------------------------------------------------------
+
+const THEMES = [
+  { key: 'old-map', name: 'Old Map', icon: '🧭' },
+  { key: 'northwoods', name: 'Northwoods Night', icon: '🏀' },
+];
+const themeButton = document.getElementById('theme-toggle');
+
+function applyTheme(key) {
+  const index = Math.max(0, THEMES.findIndex((theme) => theme.key === key));
+  const next = THEMES[(index + 1) % THEMES.length];
+  document.documentElement.dataset.theme = THEMES[index].key;
+  themeButton.textContent = next.icon;
+  themeButton.title = `Switch to ${next.name} theme`;
+  themeButton.setAttribute('aria-label', themeButton.title);
+}
+
+themeButton.addEventListener('click', () => {
+  const current = document.documentElement.dataset.theme ?? THEMES[0].key;
+  const next = THEMES[(THEMES.findIndex((theme) => theme.key === current) + 1) % THEMES.length];
+  store.setSettings({ theme: next.key });
+  applyTheme(next.key);
+});
+applyTheme(store.getSettings().theme);
+
 // --- start ------------------------------------------------------------------
 
 async function start() {

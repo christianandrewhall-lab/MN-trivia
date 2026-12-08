@@ -22,6 +22,41 @@ function labelGroup(className, labels, projection, markerRadius) {
   return group;
 }
 
+const formatCoordinate = ({ lat, lon }) =>
+  `${Math.abs(lat).toFixed(2)}° N  ${Math.abs(lon).toFixed(2)}° W`;
+
+// Full-width/height guide lines plus a lat/lon readout that follows the mouse.
+function createCrosshair([left, top, width, height]) {
+  const horizontal = svgElement('line', { x1: left, x2: left + width });
+  const vertical = svgElement('line', { y1: top, y2: top + height });
+  const ring = svgElement('circle', { r: 14 });
+  const readout = svgElement('text');
+  const group = svgElement('g', { class: 'crosshair' });
+  group.append(horizontal, vertical, ring, readout);
+
+  return {
+    group,
+    moveTo({ x, y }, latLon) {
+      horizontal.setAttribute('y1', y);
+      horizontal.setAttribute('y2', y);
+      vertical.setAttribute('x1', x);
+      vertical.setAttribute('x2', x);
+      ring.setAttribute('cx', x);
+      ring.setAttribute('cy', y);
+      // Flip the readout to the left side near the right edge so it stays on the map.
+      const nearRightEdge = x > left + width * 0.62;
+      readout.setAttribute('x', nearRightEdge ? x - 20 : x + 20);
+      readout.setAttribute('y', y > top + 40 ? y - 20 : y + 34);
+      readout.setAttribute('text-anchor', nearRightEdge ? 'end' : 'start');
+      readout.textContent = formatCoordinate(latLon);
+      group.classList.add('visible');
+    },
+    hide() {
+      group.classList.remove('visible');
+    },
+  };
+}
+
 // Renders an unlabeled Minnesota map; labels exist but are hidden until toggled on.
 export function createMap(container, mapData, labels, onPick) {
   const { projection } = mapData;
@@ -33,18 +68,30 @@ export function createMap(container, mapData, labels, onPick) {
   const cityLabels = labelGroup('cities', labels.cities, projection, 4);
   const landmarkLabels = labelGroup('landmarks', labels.landmarks, projection, 0);
   const marks = svgElement('g', { class: 'marks' });
-  svg.append(counties, svgElement('path', { d: mapData.state, class: 'state' }), landmarkLabels, cityLabels, marks);
+  const crosshair = createCrosshair(mapData.viewBox);
+  svg.append(counties, svgElement('path', { d: mapData.state, class: 'state' }),
+    landmarkLabels, cityLabels, marks, crosshair.group);
   container.replaceChildren(svg);
+
+  const toMapPoint = (event) => {
+    const point = svg.createSVGPoint();
+    point.x = event.clientX;
+    point.y = event.clientY;
+    return point.matrixTransform(svg.getScreenCTM().inverse());
+  };
 
   let interactive = true;
   svg.addEventListener('click', (event) => {
     if (!interactive) return;
-    const point = svg.createSVGPoint();
-    point.x = event.clientX;
-    point.y = event.clientY;
-    const local = point.matrixTransform(svg.getScreenCTM().inverse());
-    onPick(unproject(local, projection));
+    onPick(unproject(toMapPoint(event), projection));
   });
+  // Crosshairs are mouse-only; touch has no hover, so taps just drop the pin.
+  svg.addEventListener('pointermove', (event) => {
+    if (!interactive || event.pointerType !== 'mouse') return crosshair.hide();
+    const local = toMapPoint(event);
+    crosshair.moveTo(local, unproject(local, projection));
+  });
+  svg.addEventListener('pointerleave', () => crosshair.hide());
 
   const pin = (latLon, className) => {
     const { x, y } = project(latLon, projection);
@@ -64,6 +111,7 @@ export function createMap(container, mapData, labels, onPick) {
     setInteractive(value) {
       interactive = value;
       svg.classList.toggle('interactive', value);
+      if (!value) crosshair.hide();
     },
     showGuess(latLon) {
       marks.replaceChildren(pin(latLon, 'guess'));

@@ -1,38 +1,118 @@
-:root {
-  --lake: #0b3954;
-  --pine: #2d6a4f;
-  --snow: #f5f7f9;
-  --ink: #1c2430;
-  --muted: #5b6675;
-  --land: #e9efe6;
-  --border: #b9c4b5;
-  --guess: #f2a541;
-  --answer: #d62828;
-  --radius: 12px;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color: var(--ink);
-  background: var(--snow);
+/* Themes: every color/font lives in a variable so a theme is just a variable set.
+   Default = "old-map" (parchment atlas). Alternate = "northwoods" (MN sports night). */
+:root,
+:root[data-theme="old-map"] {
+  --font-body: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+  --font-display: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --display-transform: none;
+  --display-spacing: 0.06em;
+  --bg: #eadbb5;
+  --bg-texture:
+    radial-gradient(ellipse at center, rgba(255, 248, 225, 0.55) 0%, rgba(255, 248, 225, 0) 60%),
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(92, 60, 25, 0.28) 100%);
+  --surface: #f6ecd2;
+  --surface-border: #b4935e;
+  --border-style: double;
+  --ink: #3b2a1a;
+  --muted: #6e5a43;
+  --header-bg: transparent;
+  --header-ink: #3b2a1a;
+  --header-rule: 4px double #7a5a34;
+  --nav-bg: rgba(122, 90, 52, 0.12);
+  --accent: #7a3b1d;
+  --accent-ink: #f6ecd2;
+  --accent-2: #5b6b3a;
+  --water: #d9cfa8;
+  --land: #f0e0b6;
+  --county: #a88b5c;
+  --county-dash: 6 4;
+  --state: #5a3e22;
+  --state-width: 3.5;
+  --city-label: #3b2a1a;
+  --water-label: #3d6476;
+  --label-halo: #f0e0b6;
+  --guess: #c47f17;
+  --answer: #9e2a1c;
+  --line: #3b2a1a;
+  --crosshair: rgba(59, 42, 26, 0.55);
+  --compass-ink: #5a3e22;
+  --compass-fill: #f6ecd2;
+  --dot-idle: #d8c69c;
+  --shadow: 0 2px 6px rgba(92, 60, 25, 0.25);
+  --radius: 4px;
+}
+
+:root[data-theme="northwoods"] {
+  --font-body: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --font-display: Impact, "Arial Black", "Segoe UI", sans-serif;
+  --display-transform: uppercase;
+  --display-spacing: 0.08em;
+  --bg: #0b1a30;
+  --bg-texture:
+    radial-gradient(ellipse at top, rgba(120, 190, 32, 0.16) 0%, rgba(120, 190, 32, 0) 55%),
+    radial-gradient(ellipse at bottom right, rgba(35, 97, 146, 0.35) 0%, rgba(35, 97, 146, 0) 60%);
+  --surface: #12294a;
+  --surface-border: #236192;
+  --border-style: solid;
+  --ink: #eef3f8;
+  --muted: #a5b8cc;
+  --header-bg: #0c2340;
+  --header-ink: #eef3f8;
+  --header-rule: 4px solid #78be20;
+  --nav-bg: rgba(255, 255, 255, 0.1);
+  --accent: #78be20;
+  --accent-ink: #0c2340;
+  --accent-2: #236192;
+  --water: #0e2240;
+  --land: #17375f;
+  --county: #2b5c8a;
+  --county-dash: none;
+  --state: #78be20;
+  --state-width: 4;
+  --city-label: #eef3f8;
+  --water-label: #8fd3ff;
+  --label-halo: #0c2340;
+  --guess: #ffc72c;
+  --answer: #ff5a5f;
+  --line: #eef3f8;
+  --crosshair: rgba(143, 211, 255, 0.6);
+  --compass-ink: #78be20;
+  --compass-fill: #0c2340;
+  --dot-idle: #2b4a70;
+  --shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  --radius: 10px;
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; }
+html { background: var(--bg); }
+body {
+  margin: 0; min-height: 100vh; color: var(--ink); font-family: var(--font-body);
+  background: var(--bg-texture), var(--bg); background-attachment: fixed;
+}
+h1, h2, h3, .level-badge, button { font-family: var(--font-display); }
+
 button {
-  font: inherit; cursor: pointer; border: 0; border-radius: 8px;
-  padding: 0.55rem 1rem; background: var(--lake); color: white; font-weight: 600;
+  font-size: 1rem; cursor: pointer; border: 0; border-radius: var(--radius);
+  padding: 0.55rem 1rem; background: var(--accent); color: var(--accent-ink);
+  text-transform: var(--display-transform); letter-spacing: var(--display-spacing);
 }
 button:disabled { opacity: 0.4; cursor: not-allowed; }
-button.secondary { background: white; color: var(--lake); border: 1px solid var(--lake); }
+button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
 
 .top-bar {
   display: flex; justify-content: space-between; align-items: center;
-  padding: 0.75rem 1rem; background: var(--lake); color: white;
+  padding: 0.75rem 1rem; background: var(--header-bg); color: var(--header-ink);
+  border-bottom: var(--header-rule);
 }
-.top-bar h1 { margin: 0; font-size: 1.35rem; letter-spacing: 0.02em; }
-.top-bar .meta { margin: 0; font-size: 0.85rem; opacity: 0.85; }
+.top-bar h1 {
+  margin: 0; font-size: 1.6rem; text-transform: var(--display-transform);
+  letter-spacing: var(--display-spacing); font-variant: small-caps;
+}
+.top-bar .meta { margin: 0; font-size: 0.85rem; color: var(--muted); font-style: italic; }
 .top-bar nav { display: flex; gap: 0.4rem; }
-.top-bar nav button { background: rgba(255, 255, 255, 0.15); padding: 0.45rem 0.75rem; }
+.top-bar nav button { background: var(--nav-bg); color: var(--header-ink); padding: 0.45rem 0.7rem; font-size: 0.9rem; }
 
-.banner { margin: 0; padding: 0.5rem 1rem; background: #fff3cd; font-size: 0.9rem; }
+.banner { margin: 0; padding: 0.5rem 1rem; background: #fff3cd; color: #3b2a1a; font-size: 0.9rem; }
 
 .layout {
   display: grid; gap: 1rem; padding: 1rem; max-width: 1100px; margin: 0 auto;
@@ -42,61 +122,81 @@ button.secondary { background: white; color: var(--lake); border: 1px solid var(
   .layout { grid-template-columns: 1fr; padding: 0.6rem; gap: 0.6rem; }
 }
 
-.card {
-  background: white; border-radius: var(--radius); padding: 1rem 1.1rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+.card, .map-wrap, dialog {
+  background: var(--surface); color: var(--ink); border-radius: var(--radius);
+  border: 3px var(--border-style) var(--surface-border); box-shadow: var(--shadow);
 }
-.card h2 { margin: 0 0 0.4rem; font-size: 1rem; color: var(--muted); font-weight: 600; }
-.card .clue { font-size: 1.2rem; line-height: 1.4; margin: 0 0 0.9rem; }
-.card .answer { font-size: 1.15rem; font-weight: 700; color: var(--answer); margin: 0.2rem 0; }
+.card { padding: 1rem 1.1rem; }
+.card h2 { margin: 0 0 0.4rem; font-size: 1rem; color: var(--muted); letter-spacing: var(--display-spacing); text-transform: var(--display-transform); }
+.card .clue { font-size: 1.2rem; line-height: 1.45; margin: 0 0 0.9rem; }
+.card .answer { font-size: 1.2rem; font-weight: 700; color: var(--answer); margin: 0.2rem 0; }
 .card .result-line { display: flex; gap: 1rem; font-weight: 600; margin: 0.4rem 0; }
-.card .explanation { color: var(--muted); line-height: 1.45; }
+.card .explanation { color: var(--muted); line-height: 1.5; }
 .card .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.8rem; }
-.card .total { font-size: 2rem; font-weight: 800; color: var(--lake); margin: 0.2rem 0; }
+.card .total { font-family: var(--font-display); font-size: 2.2rem; color: var(--accent); margin: 0.2rem 0; }
 .card .squares { font-size: 1.4rem; letter-spacing: 0.15rem; }
 .card .summary { list-style: none; padding: 0; margin: 0.6rem 0; }
-.card .summary li { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.3rem 0; border-bottom: 1px solid #eef1f4; }
-.card a { color: var(--pine); }
+.card .summary li { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.3rem 0; border-bottom: 1px dotted var(--surface-border); }
+.card a { color: var(--accent-2); }
+.card textarea { width: 100%; font: inherit; background: var(--bg); color: var(--ink); }
 .progress-dots { display: flex; gap: 0.3rem; margin-bottom: 0.6rem; }
-.progress-dots span { width: 10px; height: 10px; border-radius: 50%; background: #d8dee5; }
-.progress-dots span.done { background: var(--pine); }
+.progress-dots span { width: 10px; height: 10px; border-radius: 50%; background: var(--dot-idle); }
+.progress-dots span.done { background: var(--accent-2); }
 .progress-dots span.current { background: var(--guess); }
 
 .label-controls {
   display: flex; flex-wrap: wrap; gap: 0.9rem; align-items: center;
   margin-top: 0.7rem; font-size: 0.95rem;
 }
-.label-controls input { width: 1.1rem; height: 1.1rem; vertical-align: -0.15rem; }
+.label-controls input { width: 1.1rem; height: 1.1rem; vertical-align: -0.15rem; accent-color: var(--accent); }
 .level-badge {
-  margin-left: auto; padding: 0.2rem 0.6rem; border-radius: 999px;
-  background: var(--pine); color: white; font-size: 0.8rem; font-weight: 700;
+  margin-left: auto; padding: 0.2rem 0.65rem; border-radius: 999px;
+  background: var(--accent-2); color: #fff; font-size: 0.8rem;
+  text-transform: var(--display-transform); letter-spacing: var(--display-spacing);
 }
-.hint { color: var(--muted); font-size: 0.85rem; margin: 0.4rem 0 0; }
+.hint { color: var(--muted); font-size: 0.85rem; margin: 0.4rem 0 0; font-style: italic; }
 
-.map-wrap { background: white; border-radius: var(--radius); padding: 0.5rem; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+.map-wrap { position: relative; padding: 0.5rem; background: var(--water); }
+.compass {
+  position: absolute; top: 0.6rem; right: 0.6rem; width: clamp(64px, 17%, 130px);
+  color: var(--compass-ink); pointer-events: none; opacity: 0.9;
+}
+.compass .fill { fill: var(--compass-fill); }
+.compass .ink { fill: var(--compass-ink); }
+.compass text { font-family: var(--font-display); font-size: 13px; fill: var(--compass-ink); }
+
 .mn-map { display: block; width: 100%; height: auto; max-height: 78vh; touch-action: manipulation; }
 .mn-map.interactive { cursor: crosshair; }
-.mn-map .counties path { fill: var(--land); stroke: var(--border); stroke-width: 1; }
-.mn-map .state { fill: none; stroke: var(--lake); stroke-width: 3; }
+.mn-map .counties path { fill: var(--land); stroke: var(--county); stroke-width: 1; stroke-dasharray: var(--county-dash); }
+.mn-map .state { fill: none; stroke: var(--state); stroke-width: var(--state-width); stroke-linejoin: round; }
 .mn-map .labels { display: none; pointer-events: none; }
 .mn-map .labels.visible { display: inline; }
-.mn-map .labels text { font-size: 22px; paint-order: stroke; stroke: white; stroke-width: 5px; }
-.mn-map .cities text { fill: var(--ink); }
-.mn-map .landmarks text { fill: #1d6fa5; font-style: italic; }
-.mn-map .label-dot { fill: var(--ink); }
-.mn-map .pin { stroke: white; stroke-width: 3; }
+.mn-map .labels text { font-family: var(--font-body); font-size: 22px; paint-order: stroke; stroke: var(--label-halo); stroke-width: 5px; }
+.mn-map .cities text { fill: var(--city-label); }
+.mn-map .landmarks text { fill: var(--water-label); font-style: italic; }
+.mn-map .label-dot { fill: var(--city-label); }
+.mn-map .pin { stroke: var(--surface); stroke-width: 3; }
 .mn-map .pin.guess { fill: var(--guess); }
 .mn-map .pin.answer { fill: var(--answer); }
-.mn-map .guess-line { stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 8 6; }
-.mn-map .answer-label { font-size: 20px; font-weight: 700; fill: var(--answer); paint-order: stroke; stroke: white; stroke-width: 5px; }
+.mn-map .guess-line { stroke: var(--line); stroke-width: 2.5; stroke-dasharray: 8 6; }
+.mn-map .answer-label { font-family: var(--font-display); font-size: 22px; fill: var(--answer); paint-order: stroke; stroke: var(--label-halo); stroke-width: 5px; }
+.mn-map .crosshair { pointer-events: none; display: none; }
+.mn-map .crosshair.visible { display: inline; }
+.mn-map .crosshair line { stroke: var(--crosshair); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.mn-map .crosshair circle { fill: none; stroke: var(--crosshair); stroke-width: 2; }
+.mn-map .crosshair text { font-family: var(--font-body); font-size: 18px; fill: var(--ink); paint-order: stroke; stroke: var(--label-halo); stroke-width: 5px; }
 
-dialog { border: 0; border-radius: var(--radius); max-width: 420px; width: calc(100% - 2rem); padding: 1.2rem 1.4rem; }
-dialog::backdrop { background: rgba(11, 57, 84, 0.45); }
-dialog h2 { margin-top: 0; color: var(--lake); }
+dialog { max-width: 420px; width: calc(100% - 2rem); padding: 1.2rem 1.4rem; }
+dialog::backdrop { background: rgba(30, 20, 10, 0.5); }
+dialog h2 { margin-top: 0; color: var(--accent); text-transform: var(--display-transform); letter-spacing: var(--display-spacing); }
 dialog table { border-collapse: collapse; width: 100%; margin: 0.5rem 0; }
-dialog th, dialog td { text-align: left; padding: 0.3rem 0.4rem; border-bottom: 1px solid #eef1f4; }
+dialog th, dialog td { text-align: left; padding: 0.3rem 0.4rem; border-bottom: 1px dotted var(--surface-border); }
 dialog form { margin-top: 1rem; text-align: right; }
 .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; text-align: center; }
-.stat-grid b { display: block; font-size: 1.6rem; color: var(--lake); }
+.stat-grid b { display: block; font-family: var(--font-display); font-size: 1.7rem; color: var(--accent); }
 .archive-list { list-style: none; padding: 0; margin: 0; max-height: 55vh; overflow-y: auto; }
-.archive-list button { width: 100%; display: flex; justify-content: space-between; margin: 0.25rem 0; background: var(--snow); color: var(--ink); font-weight: 500; }
+.archive-list button {
+  width: 100%; display: flex; justify-content: space-between; margin: 0.25rem 0;
+  background: var(--bg); color: var(--ink); font-family: var(--font-body);
+  text-transform: none; letter-spacing: 0;
+}

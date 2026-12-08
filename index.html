@@ -7,6 +7,13 @@
   <meta name="description" content="Five Minnesota clues a day. Click the map. Score by distance.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📍</text></svg>">
   <link rel="stylesheet" href="src/styles.css">
+  <script>
+    // Apply the saved theme before first paint to avoid a flash of the default theme.
+    try {
+      const savedTheme = JSON.parse(localStorage.getItem('mntrivia:v1'))?.settings?.theme;
+      if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+    } catch { /* storage blocked: default theme */ }
+  </script>
 </head>
 <body>
   <header class="top-bar">
@@ -15,6 +22,7 @@
       <p id="puzzle-meta" class="meta"></p>
     </div>
     <nav>
+      <button type="button" id="theme-toggle" aria-label="Switch theme">Theme</button>
       <button type="button" data-open="archive-dialog">Archive</button>
       <button type="button" data-open="stats-dialog">Stats</button>
       <button type="button" data-open="help-dialog" aria-label="How to play">?</button>
@@ -35,6 +43,32 @@
     </section>
     <section class="map-wrap">
       <div id="map"></div>
+      <!-- Decorative 16-point compass rose; colors come from the active theme. -->
+      <svg class="compass" viewBox="-60 -64 120 124" aria-hidden="true">
+        <defs>
+          <g id="rose-long"><polygon class="ink" points="0,-46 7,-7 0,0"/><polygon class="fill" points="0,-46 -7,-7 0,0" stroke="currentColor" stroke-width="1"/></g>
+          <g id="rose-mid"><polygon class="ink" points="0,-32 5,-5 0,0"/><polygon class="fill" points="0,-32 -5,-5 0,0" stroke="currentColor" stroke-width="1"/></g>
+          <g id="rose-short"><polygon class="fill" points="0,-22 3,-3 -3,-3" stroke="currentColor" stroke-width="0.8"/></g>
+        </defs>
+        <circle r="50" class="fill" stroke="currentColor" stroke-width="2"/>
+        <circle r="45" fill="none" stroke="currentColor" stroke-width="0.8"/>
+        <circle r="38" fill="none" stroke="currentColor" stroke-width="0.6" stroke-dasharray="2 3"/>
+        <g>
+          <use href="#rose-short" transform="rotate(22.5)"/><use href="#rose-short" transform="rotate(67.5)"/>
+          <use href="#rose-short" transform="rotate(112.5)"/><use href="#rose-short" transform="rotate(157.5)"/>
+          <use href="#rose-short" transform="rotate(202.5)"/><use href="#rose-short" transform="rotate(247.5)"/>
+          <use href="#rose-short" transform="rotate(292.5)"/><use href="#rose-short" transform="rotate(337.5)"/>
+          <use href="#rose-mid" transform="rotate(45)"/><use href="#rose-mid" transform="rotate(135)"/>
+          <use href="#rose-mid" transform="rotate(225)"/><use href="#rose-mid" transform="rotate(315)"/>
+          <use href="#rose-long"/><use href="#rose-long" transform="rotate(90)"/>
+          <use href="#rose-long" transform="rotate(180)"/><use href="#rose-long" transform="rotate(270)"/>
+        </g>
+        <circle r="3" class="ink"/>
+        <text y="-53" text-anchor="middle">N</text>
+        <text x="56" y="4.5" text-anchor="middle" font-size="9">E</text>
+        <text y="60" text-anchor="middle" font-size="9">S</text>
+        <text x="-56" y="4.5" text-anchor="middle" font-size="9">W</text>
+      </svg>
     </section>
   </main>
 
