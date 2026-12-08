@@ -1,0 +1,272 @@
+import { milesBetween } from './core/geo.js';
+import { LEVELS, CLUES_PER_PUZZLE, levelFromLabels, pointsFor, squareFor, maxTotal, shareText } from './core/scoring.js';
+import { LAUNCH_DATE, centralDateString, puzzleNumberFor, playableDates } from './core/daily.js';
+import { createStore } from './storage.js';
+import { createMap } from './map.js';
+
+// ?dev uses the uncommitted draft schedule and allows ?date=YYYY-MM-DD to fake "today".
+const params = new URLSearchParams(location.search);
+const devMode = params.has('dev');
+const today = (devMode && params.get('date')) || centralDateString();
+const shareUrl = `${location.origin}${location.pathname}`;
+
+const store = createStore();
+const card = document.getElementById('card');
+const toggles = {
+  cities: document.getElementById('toggle-cities'),
+  landmarks: document.getElementById('toggle-landmarks'),
+};
+
+let factsById;
+let schedule;
+let map;
+const session = { date: null, pendingGuess: null, revealed: false };
+
+function el(tag, attributes = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attributes)) {
+    if (key === 'onclick') node.addEventListener('click', value);
+    else if (key === 'className') node.className = value;
+    else node.setAttribute(key, value);
+  }
+  node.append(...children.filter((child) => child !== null && child !== undefined));
+  return node;
+}
+
+const formatNumber = (n) => n.toLocaleString('en-US');
+const formatDate = (dateString) =>
+  new Date(`${dateString}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+async function loadJson(path) {
+  const response = await fetch(path, { cache: 'no-cache' });
+  if (!response.ok) throw new Error(`${path}: ${response.status}`);
+  return response.json();
+}
+
+// --- level & labels -------------------------------------------------------
+
+function currentLevel() {
+  return store.getPuzzle(session.date)?.level ?? levelFromLabels(store.getSettings());
+}
+
+function renderLabelControls() {
+  const locked = Boolean(store.getPuzzle(session.date));
+  const settings = store.getSettings();
+  toggles.cities.checked = settings.cities;
+  toggles.landmarks.checked = settings.landmarks;
+  toggles.cities.disabled = locked;
+  toggles.landmarks.disabled = locked;
+  document.getElementById('lock-note').hidden = !locked;
+  map.setLabels(settings);
+  const levelKey = currentLevel();
+  document.getElementById('level-badge').textContent =
+    `${LEVELS[levelKey].name} · max ${formatNumber(maxTotal(levelKey))}`;
+}
+
+for (const [key, input] of Object.entries(toggles)) {
+  input.addEventListener('change', () => {
+    if (store.getPuzzle(session.date)) return; // locked after first guess
+    store.setSettings({ [key]: input.checked });
+    renderLabelControls();
+  });
+}
+
+// --- puzzle flow ----------------------------------------------------------
+
+function cluesFor(date) {
+  return schedule.days[date].map((id) => factsById[id]);
+}
+
+function progressDots(doneCount) {
+  return el('div', { className: 'progress-dots', 'aria-label': `Clue ${doneCount + 1} of ${CLUES_PER_PUZZLE}` },
+    ...Array.from({ length: CLUES_PER_PUZZLE }, (_, i) =>
+      el('span', { className: i < doneCount ? 'done' : i === doneCount ? 'current' : '' })));
+}
+
+function openPuzzle(date) {
+  session.date = date;
+  session.pendingGuess = null;
+  session.revealed = false;
+  document.getElementById('puzzle-meta').textContent = `#${puzzleNumberFor(date)} · ${formatDate(date)}`;
+  renderLabelControls();
+  if (store.isComplete(date)) renderSummary();
+  else renderClue();
+}
+
+function renderClue() {
+  const guesses = store.getPuzzle(session.date)?.guesses ?? [];
+  const fact = cluesFor(session.date)[guesses.length];
+  map.clearMarks();
+  map.setInteractive(true);
+  const confirm = el('button', { onclick: confirmGuess, disabled: '' }, 'Confirm guess');
+  card.replaceChildren(
+    progressDots(guesses.length),
+    el('h2', {}, `Clue ${guesses.length + 1} of ${CLUES_PER_PUZZLE}`),
+    el('p', { className: 'clue' }, fact.clue),
+    el('p', { className: 'hint' }, 'Tap the map to drop your pin. Tap again to move it.'),
+    el('div', { className: 'actions' }, confirm),
+  );
+}
+
+function onMapPick(latLon) {
+  if (session.revealed || store.isComplete(session.date)) return;
+  session.pendingGuess = latLon;
+  map.showGuess(latLon);
+  card.querySelector('button')?.removeAttribute('disabled');
+}
+
+function confirmGuess() {
+  if (!session.pendingGuess) return;
+  const levelKey = currentLevel();
+  const guesses = store.getPuzzle(session.date)?.guesses ?? [];
+  const fact = cluesFor(session.date)[guesses.length];
+  const miles = milesBetween(session.pendingGuess, fact);
+  const points = pointsFor(miles, levelKey);
+  store.saveGuess(session.date, levelKey, { ...session.pendingGuess, miles, points }, today);
+  session.pendingGuess = null;
+  session.revealed = true;
+  renderLabelControls(); // level is now locked
+  renderReveal(fact, miles, points, levelKey);
+}
+
+function renderReveal(fact, miles, points, levelKey) {
+  const guesses = store.getPuzzle(session.date).guesses;
+  const last = guesses[guesses.length - 1];
+  map.setInteractive(false);
+  map.showResults([{ guess: last, answer: fact }]);
+  const isFinal = guesses.length >= CLUES_PER_PUZZLE;
+  const next = () => { session.revealed = false; isFinal ? renderSummary() : renderClue(); };
+  card.replaceChildren(
+    progressDots(guesses.length),
+    el('h2', {}, fact.clue),
+    el('p', { className: 'answer' }, fact.answer),
+    el('div', { className: 'result-line' },
+      el('span', {}, `${formatNumber(Math.round(miles))} mi away`),
+      el('span', {}, `${squareFor(points, levelKey)} ${formatNumber(points)} / ${formatNumber(LEVELS[levelKey].maxPerClue)}`)),
+    el('p', { className: 'explanation' }, fact.explanation, ' ',
+      el('a', { href: fact.source, target: '_blank', rel: 'noopener' }, 'Source')),
+    el('div', { className: 'actions' }, el('button', { onclick: next }, isFinal ? 'See results' : 'Next clue')),
+  );
+}
+
+function renderSummary() {
+  const puzzle = store.getPuzzle(session.date);
+  const facts = cluesFor(session.date);
+  const levelKey = puzzle.level;
+  const cluePoints = puzzle.guesses.map((g) => g.points);
+  const total = cluePoints.reduce((a, b) => a + b, 0);
+  const text = shareText({ puzzleNumber: puzzleNumberFor(session.date), levelKey, cluePoints, url: shareUrl });
+
+  map.setInteractive(false);
+  map.showResults(puzzle.guesses.map((guess, i) => ({ guess, answer: facts[i], answerName: String(i + 1) })));
+
+  const shareStatus = el('p', { className: 'hint' });
+  const share = async () => {
+    try {
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text });
+      else { await navigator.clipboard.writeText(text); shareStatus.textContent = 'Copied! Paste it anywhere.'; }
+    } catch {
+      shareStatus.replaceChildren(el('textarea', { rows: 4, cols: 30, readonly: '' }, text));
+    }
+  };
+
+  card.replaceChildren(
+    el('h2', {}, `#${puzzleNumberFor(session.date)} · ${LEVELS[levelKey].name}`),
+    el('p', { className: 'total' }, `${formatNumber(total)} / ${formatNumber(maxTotal(levelKey))}`),
+    el('p', { className: 'squares' }, cluePoints.map((p) => squareFor(p, levelKey)).join('')),
+    el('ol', { className: 'summary' }, ...facts.map((fact, i) =>
+      el('li', {},
+        el('span', {}, `${i + 1}. ${fact.answer}`),
+        el('span', {}, `${formatNumber(Math.round(puzzle.guesses[i].miles))} mi · ${formatNumber(cluePoints[i])}`)))),
+    el('div', { className: 'actions' },
+      el('button', { onclick: share }, 'Share result'),
+      el('button', { className: 'secondary', onclick: () => openDialog('archive-dialog') }, 'Play past days')),
+    shareStatus,
+  );
+}
+
+function renderNoPuzzle(message) {
+  document.getElementById('puzzle-meta').textContent = formatDate(today);
+  map.setInteractive(false);
+  card.replaceChildren(el('h2', {}, 'No puzzle right now'), el('p', { className: 'clue' }, message));
+}
+
+// --- dialogs ----------------------------------------------------------------
+
+function renderStats() {
+  const stats = store.stats(today);
+  const averages = Object.entries(LEVELS).map(([key, level]) =>
+    el('tr', {}, el('td', {}, level.name),
+      el('td', {}, stats.averageByLevel[key] === null ? '—' : formatNumber(stats.averageByLevel[key])),
+      el('td', {}, formatNumber(maxTotal(key)))));
+  document.getElementById('stats-body').replaceChildren(
+    el('div', { className: 'stat-grid' },
+      el('div', {}, el('b', {}, String(stats.played)), 'Played'),
+      el('div', {}, el('b', {}, String(stats.currentStreak)), 'Streak'),
+      el('div', {}, el('b', {}, String(stats.bestStreak)), 'Best streak')),
+    el('table', {}, el('tr', {}, el('th', {}, 'Level'), el('th', {}, 'Avg score'), el('th', {}, 'Max')), ...averages),
+    el('p', { className: 'hint' }, 'Streaks count puzzles finished on their own day.'),
+  );
+}
+
+function renderArchive() {
+  const dates = playableDates(schedule, today);
+  const items = dates.map((date) => {
+    const puzzle = store.getPuzzle(date);
+    const status = !puzzle ? 'Not played'
+      : store.isComplete(date)
+        ? `${formatNumber(puzzle.guesses.reduce((s, g) => s + g.points, 0))} (${LEVELS[puzzle.level].name})`
+        : 'In progress';
+    return el('li', {}, el('button', {
+      onclick: () => { document.getElementById('archive-dialog').close(); openPuzzle(date); },
+    }, el('span', {}, `#${puzzleNumberFor(date)} · ${formatDate(date)}`), el('span', {}, status)));
+  });
+  document.getElementById('archive-list').replaceChildren(
+    ...(items.length ? items : [el('li', {}, 'No puzzles yet.')]));
+}
+
+function openDialog(id) {
+  if (id === 'stats-dialog') renderStats();
+  if (id === 'archive-dialog') renderArchive();
+  document.getElementById(id).showModal();
+}
+
+document.querySelectorAll('[data-open]').forEach((button) =>
+  button.addEventListener('click', () => openDialog(button.dataset.open)));
+
+// --- start ------------------------------------------------------------------
+
+async function start() {
+  try {
+    const scheduleFile = devMode ? 'content/schedule.dev.json' : 'content/schedule.json';
+    const [facts, scheduleData, mapData, labels] = await Promise.all([
+      loadJson('content/facts/facts.json'), loadJson(scheduleFile),
+      loadJson('public/map/mn-map.json'), loadJson('public/map/labels.json'),
+    ]);
+    factsById = Object.fromEntries(facts.map((f) => [f.id, f]));
+    schedule = scheduleData;
+    map = createMap(document.getElementById('map'), mapData, labels, onMapPick);
+  } catch (error) {
+    card.replaceChildren(el('h2', {}, 'Something went wrong'),
+      el('p', {}, "The game data didn't load. Please refresh the page."), el('p', { className: 'hint' }, String(error)));
+    return;
+  }
+
+  document.getElementById('storage-warning').hidden = store.persistent;
+  if (!store.getSettings().seenHelp) {
+    store.setSettings({ seenHelp: true });
+    openDialog('help-dialog');
+  }
+
+  if (schedule.days[today] && today >= LAUNCH_DATE) {
+    openPuzzle(today);
+  } else if (today < LAUNCH_DATE) {
+    renderNoPuzzle(`The first puzzle comes out ${formatDate(LAUNCH_DATE)}. See you then!`);
+  } else {
+    renderNoPuzzle(playableDates(schedule, today).length
+      ? "Today's puzzle isn't ready yet. Try a past day from the Archive."
+      : 'Check back soon!');
+  }
+}
+
+start();

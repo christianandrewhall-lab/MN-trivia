@@ -1,6 +1,6 @@
 {
   "cities": [
-    {"name": "Minneapolis", "lat": 44.9778, "lon": -93.2650},
+    {"name": "Minneapolis", "lat": 44.9778, "lon": -93.2650, "anchor": "end"},
     {"name": "St. Paul", "lat": 44.9537, "lon": -93.0900},
     {"name": "Duluth", "lat": 46.7867, "lon": -92.1005},
     {"name": "Rochester", "lat": 44.0121, "lon": -92.4802},
@@ -21,7 +21,7 @@
     {"name": "Austin", "lat": 43.6666, "lon": -92.9746},
     {"name": "Thief River Falls", "lat": 48.1191, "lon": -96.1812},
     {"name": "Ely", "lat": 47.9032, "lon": -91.8671},
-    {"name": "Grand Marais", "lat": 47.7505, "lon": -90.3343},
+    {"name": "Grand Marais", "lat": 47.7505, "lon": -90.3343, "anchor": "end"},
     {"name": "Red Wing", "lat": 44.5625, "lon": -92.5338},
     {"name": "Crookston", "lat": 47.7741, "lon": -96.6081}
   ],
@@ -32,7 +32,6 @@
     {"name": "Leech Lake", "lat": 47.15, "lon": -94.40},
     {"name": "Mille Lacs Lake", "lat": 46.23, "lon": -93.65},
     {"name": "Lake Vermilion", "lat": 47.88, "lon": -92.35},
-    {"name": "Lake Minnetonka", "lat": 44.93, "lon": -93.58},
     {"name": "Big Stone Lake", "lat": 45.40, "lon": -96.55},
     {"name": "Boundary Waters", "lat": 48.05, "lon": -91.25},
     {"name": "Voyageurs N.P.", "lat": 48.50, "lon": -92.85},
