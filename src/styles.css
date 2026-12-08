@@ -169,6 +169,9 @@ button.secondary { background: transparent; color: var(--accent); border: 1px so
 .mn-map.interactive { cursor: crosshair; }
 .mn-map .counties path { fill: var(--land); stroke: var(--county); stroke-width: 1; stroke-dasharray: var(--county-dash); }
 .mn-map .state { fill: none; stroke: var(--state); stroke-width: var(--state-width); stroke-linejoin: round; }
+.mn-map .treeline { display: none; pointer-events: none; }
+:root[data-theme="northwoods"] .mn-map .treeline { display: inline; }
+.mn-map .treeline { fill: #3a9d4f; stroke: #0c2340; stroke-width: 0.6; }
 .mn-map .labels { display: none; pointer-events: none; }
 .mn-map .labels.visible { display: inline; }
 .mn-map .labels text { font-family: var(--font-body); font-size: 22px; paint-order: stroke; stroke: var(--label-halo); stroke-width: 5px; }

@@ -55,7 +55,7 @@ test('square thresholds at 80/50/20%', () => {
 });
 test('share text has number, level, score, squares and no answers', () => {
   const text = shareText({ puzzleNumber: 3, levelKey: 'hard', cluePoints: [1000, 600, 100, 900, 850], url: 'https://x.test' });
-  assert(text.startsWith('MN Trivia #3 (Hard) 3,450/5,000'), text);
+  assert(text.startsWith('Ten Thousand Clues #3 (Hard) 3,450/5,000'), text);
   assert(text.includes('🟩🟨🟥🟩🟩'), text);
   assert(!/Itasca|Duluth/.test(text), 'answer leaked');
   assert(maxTotal('easy') === 3000, 'easy max');
