@@ -3,6 +3,7 @@ import { LEVELS, CLUES_PER_PUZZLE, PUZZLE_MAX, levelFromLabels, pointsFor, squar
 import { LAUNCH_DATE, centralDateString, puzzleNumberFor, playableDates } from './core/daily.js';
 import { createStore } from './storage.js';
 import { createMap } from './map.js';
+import { setSoundEnabled, setSoundTheme, playResult, playTick } from './sound.js';
 
 // ?dev uses the uncommitted draft schedule and allows ?date=YYYY-MM-DD to fake "today".
 const params = new URLSearchParams(location.search);
@@ -16,11 +17,13 @@ const toggles = {
   cities: document.getElementById('toggle-cities'),
   landmarks: document.getElementById('toggle-landmarks'),
 };
+const timerToggle = document.getElementById('toggle-timer');
+const CLOCK_SECONDS = 24;
 
 let factsById;
 let schedule;
 let map;
-const session = { date: null, pendingGuess: null, revealed: false };
+const session = { date: null, pendingGuess: null, revealed: false, clock: null };
 
 function el(tag, attributes = {}, ...children) {
   const node = document.createElement(tag);
@@ -64,7 +67,7 @@ function renderLabelControls() {
   toggles.cities.disabled = locked;
   toggles.landmarks.disabled = locked;
   document.getElementById('lock-note').hidden = !session.revealed || store.isComplete(session.date);
-  map.setLabels(settings);
+  map?.setLabels(settings); // toggles can fire before the map loads
   const levelKey = currentLevel();
   document.getElementById('level-badge').textContent =
     `${LEVELS[levelKey].name} · this clue max ${formatNumber(LEVELS[levelKey].maxPerClue)}`;
@@ -76,6 +79,54 @@ for (const [key, input] of Object.entries(toggles)) {
     store.setSettings({ [key]: input.checked });
     renderLabelControls();
   });
+}
+
+// --- clock (optional; off by default) -----------------------------------------
+
+timerToggle.checked = !!store.getSettings().timer;
+timerToggle.addEventListener('change', () => {
+  store.setSettings({ timer: timerToggle.checked });
+  if (!timerToggle.checked) stopClock();
+  else if (session.date && !session.revealed && !store.isComplete(session.date)) startClock();
+});
+
+function stopClock() {
+  clearInterval(session.clock);
+  session.clock = null;
+  card.querySelector('.clock')?.remove();
+}
+
+// Counts down from 24; at zero the dropped pin is confirmed, or the clue scores 0.
+function startClock() {
+  stopClock();
+  if (!store.getSettings().timer) return;
+  const deadline = Date.now() + CLOCK_SECONDS * 1000;
+  const face = el('span', { className: 'clock-num' }, String(CLOCK_SECONDS));
+  const clock = el('div', { className: 'clock', role: 'timer', 'aria-label': 'Seconds left' }, face);
+  card.prepend(clock);
+  let lastWhole = CLOCK_SECONDS;
+  session.clock = setInterval(() => {
+    const left = Math.max(0, (deadline - Date.now()) / 1000);
+    const whole = Math.ceil(left);
+    face.textContent = String(whole);
+    clock.style.setProperty('--progress', String(left / CLOCK_SECONDS));
+    clock.classList.toggle('urgent', left <= 5);
+    if (whole !== lastWhole && whole <= 5) playTick(whole);
+    lastWhole = whole;
+    if (left <= 0) timeUp();
+  }, 100);
+}
+
+function timeUp() {
+  stopClock();
+  if (session.pendingGuess) return confirmGuess();
+  const levelKey = currentLevel();
+  const guesses = store.getPuzzle(session.date)?.guesses ?? [];
+  const fact = cluesFor(session.date)[guesses.length];
+  store.saveGuess(session.date, { lat: null, lon: null, miles: null, points: 0, level: levelKey, timedOut: true }, today);
+  session.revealed = true;
+  renderLabelControls();
+  renderReveal(fact, null, 0, levelKey);
 }
 
 // --- puzzle flow ----------------------------------------------------------
@@ -91,6 +142,7 @@ function progressDots(doneCount) {
 }
 
 function openPuzzle(date) {
+  stopClock();
   session.date = date;
   session.pendingGuess = null;
   session.revealed = false;
@@ -115,6 +167,7 @@ function renderClue() {
     el('p', { className: 'hint' }, 'Tap the map to drop your pin. Tap again to move it.'),
     el('div', { className: 'actions' }, confirm),
   );
+  startClock();
 }
 
 function onMapPick(latLon) {
@@ -131,12 +184,20 @@ function confirmGuess() {
   const fact = cluesFor(session.date)[guesses.length];
   const miles = milesBetween(session.pendingGuess, fact);
   const points = pointsFor(miles, levelKey);
+  stopClock();
   store.saveGuess(session.date, { ...session.pendingGuess, miles, points, level: levelKey }, today);
+  playResult(points >= LEVELS[levelKey].maxPerClue * 0.5);
   session.pendingGuess = null;
   session.revealed = true;
   renderLabelControls(); // frozen until the next clue
   renderReveal(fact, miles, points, levelKey);
 }
+
+// Score tiers drawn as themed boxes in the app; the share text keeps emoji squares.
+const TIERS = { '🟩': 'great', '🟨': 'good', '🟧': 'fair', '🟥': 'poor' };
+const scoreBox = (points) => el('span', { className: `score-box ${TIERS[squareFor(points)]}`, title: `${points} points` });
+const milesText = (guess) => (guess.miles === null ? 'out of time' : `${formatNumber(Math.round(guess.miles))} mi`);
+const isNorthwoods = () => document.documentElement.dataset.theme === 'northwoods';
 
 function renderReveal(fact, miles, points, levelKey) {
   const guesses = store.getPuzzle(session.date).guesses;
@@ -150,8 +211,8 @@ function renderReveal(fact, miles, points, levelKey) {
     el('h2', {}, fact.clue),
     el('p', { className: 'answer' }, fact.answer),
     el('div', { className: 'result-line' },
-      el('span', {}, `${formatNumber(Math.round(miles))} mi away`),
-      el('span', {}, `${squareFor(points)} ${formatNumber(points)} / ${formatNumber(LEVELS[levelKey].maxPerClue)}`
+      el('span', {}, miles === null ? "Time's up" : `${formatNumber(Math.round(miles))} mi away`),
+      el('span', {}, scoreBox(points), ` ${formatNumber(points)} / ${formatNumber(LEVELS[levelKey].maxPerClue)}`
         + (levelKey === 'hard' ? '' : ` (${LEVELS[levelKey].name})`))),
     el('p', { className: 'explanation' }, fact.explanation, ' ',
       el('a', { href: fact.source, target: '_blank', rel: 'noopener' }, 'Source')),
@@ -181,20 +242,37 @@ function renderSummary() {
     }
   };
 
+  const header = isNorthwoods()
+    ? [scoreboard(puzzle, cluePoints, total)]
+    : [el('h2', {}, `#${puzzleNumberFor(session.date)} · Final score`),
+      el('p', { className: 'total' }, `${formatNumber(total)} / ${formatNumber(PUZZLE_MAX)}`)];
   card.replaceChildren(
-    el('h2', {}, `#${puzzleNumberFor(session.date)} · Final score`),
-    el('p', { className: 'total' }, `${formatNumber(total)} / ${formatNumber(PUZZLE_MAX)}`),
-    el('p', { className: 'squares' }, cluePoints.map((p) => squareFor(p)).join('')),
+    ...header,
+    el('p', { className: 'squares' }, ...cluePoints.map(scoreBox)),
     el('ol', { className: 'summary' }, ...facts.map((fact, i) =>
       el('li', {},
         el('span', {}, `${i + 1}. ${fact.answer}`),
-        el('span', {}, `${formatNumber(Math.round(puzzle.guesses[i].miles))} mi · ${formatNumber(cluePoints[i])}`
+        el('span', {}, `${milesText(puzzle.guesses[i])} · ${formatNumber(cluePoints[i])}`
           + (clueResults[i].level === 'hard' ? '' : ` · ${LEVELS[clueResults[i].level].name}`))))),
     el('div', { className: 'actions' },
       el('button', { onclick: share }, 'Share result'),
       el('button', { className: 'secondary', onclick: () => openDialog('archive-dialog') }, 'Play past days')),
     shareStatus,
   );
+}
+
+// Northwoods summary: arena scoreboard with one "quarter" per clue.
+function scoreboard(puzzle, cluePoints, total) {
+  const cells = (values, tag = 'td') => values.map((value) => el(tag, {}, value));
+  return el('div', { className: 'scoreboard' },
+    el('div', { className: 'sb-title' }, `10,000 Clues · Game #${puzzleNumberFor(session.date)}`),
+    el('div', { className: 'sb-main' },
+      el('div', { className: 'sb-side' }, el('span', { className: 'sb-team' }, 'You'), el('span', { className: 'sb-digits' }, formatNumber(total))),
+      el('div', { className: 'sb-side' }, el('span', { className: 'sb-team' }, 'Perfect'), el('span', { className: 'sb-digits dim' }, formatNumber(PUZZLE_MAX)))),
+    el('table', { className: 'sb-periods' },
+      el('tr', {}, el('th', {}, ''), ...cells(['1', '2', '3', '4', '5'], 'th'), el('th', {}, 'T')),
+      el('tr', {}, el('th', {}, 'PTS'), ...cells(cluePoints.map(formatNumber)), el('td', { className: 'sb-total' }, formatNumber(total))),
+      el('tr', {}, el('th', {}, 'MI'), ...cells(puzzle.guesses.map((g) => (g.miles === null ? '—' : formatNumber(Math.round(g.miles))))), el('td', {}, ''))));
 }
 
 function renderNoPuzzle(message) {
@@ -267,8 +345,26 @@ themeButton.addEventListener('click', () => {
   const next = THEMES[(THEMES.findIndex((theme) => theme.key === current) + 1) % THEMES.length];
   store.setSettings({ theme: next.key });
   applyTheme(next.key);
+  setSoundTheme(next.key);
+  if (session.date && store.isComplete(session.date)) renderSummary(); // scoreboard vs. ledger
 });
 applyTheme(store.getSettings().theme);
+setSoundTheme(document.documentElement.dataset.theme ?? THEMES[0].key);
+
+// Sound starts off: browsers only allow audio after the player taps something.
+const soundButton = document.getElementById('sound-toggle');
+let soundOn = false;
+function renderSoundButton() {
+  soundButton.textContent = soundOn ? '🔊' : '🔇';
+  soundButton.title = soundOn ? 'Turn sound off' : 'Turn sound on';
+  soundButton.setAttribute('aria-label', soundButton.title);
+}
+soundButton.addEventListener('click', () => {
+  soundOn = !soundOn;
+  setSoundEnabled(soundOn);
+  renderSoundButton();
+});
+renderSoundButton();
 
 // --- start ------------------------------------------------------------------
 

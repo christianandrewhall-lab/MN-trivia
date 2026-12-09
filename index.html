@@ -22,6 +22,7 @@
       <p id="puzzle-meta" class="meta"></p>
     </div>
     <nav>
+      <button type="button" id="sound-toggle" aria-label="Turn sound on">🔇</button>
       <button type="button" id="theme-toggle" aria-label="Switch theme">Theme</button>
       <button type="button" data-open="archive-dialog">Archive</button>
       <button type="button" data-open="stats-dialog">Stats</button>
@@ -37,6 +38,7 @@
       <div class="label-controls">
         <label><input type="checkbox" id="toggle-landmarks"> Landmarks</label>
         <label><input type="checkbox" id="toggle-cities"> City names</label>
+        <label title="24 seconds per clue. When time runs out, your pin is locked in, or the clue scores 0."><input type="checkbox" id="toggle-timer"> Timer (24s)</label>
         <span id="level-badge" class="level-badge"></span>
       </div>
       <p id="lock-note" class="hint" hidden>Change labels for the next clue after you press Next.</p>
@@ -87,6 +89,8 @@
       <tr><td>City names</td><td>Easy</td><td>600</td></tr>
     </table>
     <p class="hint">Switch labels on or off before any guess. Whatever is showing when you press Confirm sets that clue's max. Perfect score: 5,000. A new puzzle comes out at midnight Central Time.</p>
+    <h3>Want pressure? Turn on the timer.</h3>
+    <p class="hint">You get 24 seconds per clue. When time runs out, your pin is locked in where it is. No pin means 0 for that clue. Landmarks also show the big lakes and rivers.</p>
     <form method="dialog"><button>Let's play</button></form>
   </dialog>
 

@@ -38,6 +38,13 @@
   --compass-ink: #5a3e22;
   --compass-fill: #f6ecd2;
   --dot-idle: #d8c69c;
+  --tier-great: #4f6b35;
+  --tier-good: #b08a2e;
+  --tier-fair: #a5592a;
+  --tier-poor: #6e2620;
+  --lake: #b9c8bd;
+  --lake-edge: #6f8a8c;
+  --river: #6f8a8c;
   --shadow: 0 2px 6px rgba(92, 60, 25, 0.25);
   --radius: 4px;
 }
@@ -79,12 +86,20 @@
   --compass-ink: #78be20;
   --compass-fill: #0c2340;
   --dot-idle: #2b4a70;
+  --tier-great: #3fbf4f;
+  --tier-good: #ffd23f;
+  --tier-fair: #ff9a2e;
+  --tier-poor: #ff4b4b;
+  --lake: #1f5a8e;
+  --lake-edge: #8fd3ff;
+  --river: #4fa3dc;
   --shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
   --radius: 10px;
 }
 
 * { box-sizing: border-box; }
-html { background: var(--bg); }
+/* 85% root size: every rem-based size shrinks with it (~15% smaller text). */
+html { background: var(--bg); font-size: 85%; }
 body {
   margin: 0; min-height: 100vh; color: var(--ink); font-family: var(--font-body);
   background: var(--bg-texture), var(--bg); background-attachment: fixed;
@@ -134,7 +149,57 @@ button.secondary { background: transparent; color: var(--accent); border: 1px so
 .card .explanation { color: var(--muted); line-height: 1.5; }
 .card .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.8rem; }
 .card .total { font-family: var(--font-display); font-size: 2.2rem; color: var(--accent); margin: 0.2rem 0; }
-.card .squares { font-size: 1.4rem; letter-spacing: 0.15rem; }
+.card .squares { display: flex; gap: 0.3rem; margin: 0.4rem 0; }
+.score-box {
+  display: inline-block; width: 1.5rem; height: 1.5rem; vertical-align: -0.3rem;
+  border-radius: calc(var(--radius) / 2); border: 1px solid rgba(0, 0, 0, 0.25);
+}
+.score-box.great { background: var(--tier-great); }
+.score-box.good { background: var(--tier-good); }
+.score-box.fair { background: var(--tier-fair); }
+.score-box.poor { background: var(--tier-poor); }
+.result-line .score-box { width: 1.1rem; height: 1.1rem; vertical-align: -0.15rem; }
+
+/* Countdown: a pocket-watch ring on the old map, an LED shot clock in Northwoods. */
+.clock {
+  --progress: 1; float: right; width: 3.2rem; height: 3.2rem; margin: -0.2rem 0 0.3rem 0.6rem;
+  display: grid; place-items: center; border-radius: 50%;
+  background: conic-gradient(var(--accent) calc(var(--progress) * 360deg), var(--dot-idle) 0);
+}
+.clock-num {
+  display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%;
+  background: var(--surface); font-family: var(--font-display); font-size: 1.2rem; color: var(--ink);
+}
+.clock.urgent { background: conic-gradient(var(--answer) calc(var(--progress) * 360deg), var(--dot-idle) 0); }
+.clock.urgent .clock-num { color: var(--answer); }
+:root[data-theme="northwoods"] .clock {
+  width: auto; height: auto; border-radius: 6px; padding: 0.25rem 0.6rem;
+  background: #050b14; border: 2px solid #3a4a5e; box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.8);
+}
+:root[data-theme="northwoods"] .clock-num {
+  width: auto; height: auto; background: none; border-radius: 0;
+  font-family: "Consolas", "Courier New", monospace; font-weight: 700; font-size: 2rem;
+  color: #ff3b30; text-shadow: 0 0 6px rgba(255, 59, 48, 0.8); min-width: 2.4ch; text-align: center;
+}
+:root[data-theme="northwoods"] .clock.urgent .clock-num { animation: shot-blink 0.5s steps(2) infinite; }
+@keyframes shot-blink { 50% { opacity: 0.35; } }
+
+/* Northwoods summary scoreboard. */
+.scoreboard {
+  background: #050b14; border: 3px solid #3a4a5e; border-radius: 8px; padding: 0.6rem 0.7rem 0.5rem;
+  color: #ffd23f; font-family: "Consolas", "Courier New", monospace; text-align: center;
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.9);
+}
+.sb-title { font-family: var(--font-display); color: var(--ink); letter-spacing: 0.1em; text-transform: uppercase; font-size: 0.9rem; }
+.sb-main { display: flex; justify-content: space-around; margin: 0.4rem 0; }
+.sb-side { display: flex; flex-direction: column; }
+.sb-team { font-family: var(--font-display); color: var(--accent); letter-spacing: 0.1em; text-transform: uppercase; font-size: 0.85rem; }
+.sb-digits { font-size: 2.4rem; font-weight: 700; color: #ff3b30; text-shadow: 0 0 8px rgba(255, 59, 48, 0.7); }
+.sb-digits.dim { color: #7a2a24; text-shadow: none; }
+.sb-periods { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.sb-periods th { color: var(--muted); font-weight: 400; padding: 0.15rem; }
+.sb-periods td { color: #ffd23f; padding: 0.15rem; border-top: 1px solid #1d2a3a; }
+.sb-periods .sb-total { color: #ff3b30; font-weight: 700; }
 .card .summary { list-style: none; padding: 0; margin: 0.6rem 0; }
 .card .summary li { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.3rem 0; border-bottom: 1px dotted var(--surface-border); }
 .card a { color: var(--accent-2); }
@@ -168,6 +233,11 @@ button.secondary { background: transparent; color: var(--accent); border: 1px so
 .mn-map { display: block; width: 100%; height: auto; max-height: 78vh; touch-action: manipulation; }
 .mn-map.interactive { cursor: crosshair; }
 .mn-map .counties path { fill: var(--land); stroke: var(--county); stroke-width: 1; stroke-dasharray: var(--county-dash); }
+.mn-map .water { display: none; pointer-events: none; }
+.mn-map .water.visible { display: inline; }
+.mn-map .lakes { fill: var(--lake); stroke: var(--lake-edge); stroke-width: 1; }
+.mn-map .rivers { fill: none; stroke: var(--river); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.mn-map .distance-label { font-family: var(--font-display); font-size: 20px; fill: var(--line); paint-order: stroke; stroke: var(--label-halo); stroke-width: 5px; }
 .mn-map .state { fill: none; stroke: var(--state); stroke-width: var(--state-width); stroke-linejoin: round; }
 .mn-map .labels { display: none; pointer-events: none; }
 .mn-map .labels.visible { display: inline; }
