@@ -1,5 +1,5 @@
 import { milesBetween } from './core/geo.js';
-import { LEVELS, CLUES_PER_PUZZLE, levelFromLabels, pointsFor, squareFor, maxTotal, shareText } from './core/scoring.js';
+import { LEVELS, CLUES_PER_PUZZLE, PUZZLE_MAX, levelFromLabels, pointsFor, squareFor, shareText } from './core/scoring.js';
 import { LAUNCH_DATE, centralDateString, puzzleNumberFor, playableDates } from './core/daily.js';
 import { createStore } from './storage.js';
 import { createMap } from './map.js';
@@ -45,27 +45,34 @@ async function loadJson(path) {
 
 // --- level & labels -------------------------------------------------------
 
+// Labels can change before every guess; the labels showing at Confirm set that clue's max.
 function currentLevel() {
-  return store.getPuzzle(session.date)?.level ?? levelFromLabels(store.getSettings());
+  return levelFromLabels(store.getSettings());
 }
 
+// Older saved games stored one level per puzzle instead of per guess.
+const guessLevel = (guess, puzzle) => guess.level ?? puzzle.level ?? 'hard';
+
+// Toggles freeze only while a clue's answer is shown or the puzzle is finished.
+const labelsLocked = () => session.revealed || !session.date || store.isComplete(session.date);
+
 function renderLabelControls() {
-  const locked = Boolean(store.getPuzzle(session.date));
+  const locked = labelsLocked();
   const settings = store.getSettings();
   toggles.cities.checked = settings.cities;
   toggles.landmarks.checked = settings.landmarks;
   toggles.cities.disabled = locked;
   toggles.landmarks.disabled = locked;
-  document.getElementById('lock-note').hidden = !locked;
+  document.getElementById('lock-note').hidden = !session.revealed || store.isComplete(session.date);
   map.setLabels(settings);
   const levelKey = currentLevel();
   document.getElementById('level-badge').textContent =
-    `${LEVELS[levelKey].name} · max ${formatNumber(maxTotal(levelKey))}`;
+    `${LEVELS[levelKey].name} · this clue max ${formatNumber(LEVELS[levelKey].maxPerClue)}`;
 }
 
 for (const [key, input] of Object.entries(toggles)) {
   input.addEventListener('change', () => {
-    if (store.getPuzzle(session.date)) return; // locked after first guess
+    if (labelsLocked()) return;
     store.setSettings({ [key]: input.checked });
     renderLabelControls();
   });
@@ -96,8 +103,10 @@ function openPuzzle(date) {
 function renderClue() {
   const guesses = store.getPuzzle(session.date)?.guesses ?? [];
   const fact = cluesFor(session.date)[guesses.length];
+  renderLabelControls();
   map.clearMarks();
   map.setInteractive(true);
+  if (session.pendingGuess) map.showGuess(session.pendingGuess);
   const confirm = el('button', { onclick: confirmGuess, disabled: '' }, 'Confirm guess');
   card.replaceChildren(
     progressDots(guesses.length),
@@ -122,10 +131,10 @@ function confirmGuess() {
   const fact = cluesFor(session.date)[guesses.length];
   const miles = milesBetween(session.pendingGuess, fact);
   const points = pointsFor(miles, levelKey);
-  store.saveGuess(session.date, levelKey, { ...session.pendingGuess, miles, points }, today);
+  store.saveGuess(session.date, { ...session.pendingGuess, miles, points, level: levelKey }, today);
   session.pendingGuess = null;
   session.revealed = true;
-  renderLabelControls(); // level is now locked
+  renderLabelControls(); // frozen until the next clue
   renderReveal(fact, miles, points, levelKey);
 }
 
@@ -142,7 +151,8 @@ function renderReveal(fact, miles, points, levelKey) {
     el('p', { className: 'answer' }, fact.answer),
     el('div', { className: 'result-line' },
       el('span', {}, `${formatNumber(Math.round(miles))} mi away`),
-      el('span', {}, `${squareFor(points, levelKey)} ${formatNumber(points)} / ${formatNumber(LEVELS[levelKey].maxPerClue)}`)),
+      el('span', {}, `${squareFor(points)} ${formatNumber(points)} / ${formatNumber(LEVELS[levelKey].maxPerClue)}`
+        + (levelKey === 'hard' ? '' : ` (${LEVELS[levelKey].name})`))),
     el('p', { className: 'explanation' }, fact.explanation, ' ',
       el('a', { href: fact.source, target: '_blank', rel: 'noopener' }, 'Source')),
     el('div', { className: 'actions' }, el('button', { onclick: next }, isFinal ? 'See results' : 'Next clue')),
@@ -152,10 +162,11 @@ function renderReveal(fact, miles, points, levelKey) {
 function renderSummary() {
   const puzzle = store.getPuzzle(session.date);
   const facts = cluesFor(session.date);
-  const levelKey = puzzle.level;
-  const cluePoints = puzzle.guesses.map((g) => g.points);
+  const clueResults = puzzle.guesses.map((g) => ({ points: g.points, level: guessLevel(g, puzzle) }));
+  const cluePoints = clueResults.map((r) => r.points);
   const total = cluePoints.reduce((a, b) => a + b, 0);
-  const text = shareText({ puzzleNumber: puzzleNumberFor(session.date), levelKey, cluePoints, url: shareUrl });
+  const text = shareText({ puzzleNumber: puzzleNumberFor(session.date), clueResults, url: shareUrl });
+  renderLabelControls();
 
   map.setInteractive(false);
   map.showResults(puzzle.guesses.map((guess, i) => ({ guess, answer: facts[i], answerName: String(i + 1) })));
@@ -171,13 +182,14 @@ function renderSummary() {
   };
 
   card.replaceChildren(
-    el('h2', {}, `#${puzzleNumberFor(session.date)} · ${LEVELS[levelKey].name}`),
-    el('p', { className: 'total' }, `${formatNumber(total)} / ${formatNumber(maxTotal(levelKey))}`),
-    el('p', { className: 'squares' }, cluePoints.map((p) => squareFor(p, levelKey)).join('')),
+    el('h2', {}, `#${puzzleNumberFor(session.date)} · Final score`),
+    el('p', { className: 'total' }, `${formatNumber(total)} / ${formatNumber(PUZZLE_MAX)}`),
+    el('p', { className: 'squares' }, cluePoints.map((p) => squareFor(p)).join('')),
     el('ol', { className: 'summary' }, ...facts.map((fact, i) =>
       el('li', {},
         el('span', {}, `${i + 1}. ${fact.answer}`),
-        el('span', {}, `${formatNumber(Math.round(puzzle.guesses[i].miles))} mi · ${formatNumber(cluePoints[i])}`)))),
+        el('span', {}, `${formatNumber(Math.round(puzzle.guesses[i].miles))} mi · ${formatNumber(cluePoints[i])}`
+          + (clueResults[i].level === 'hard' ? '' : ` · ${LEVELS[clueResults[i].level].name}`))))),
     el('div', { className: 'actions' },
       el('button', { onclick: share }, 'Share result'),
       el('button', { className: 'secondary', onclick: () => openDialog('archive-dialog') }, 'Play past days')),
@@ -195,16 +207,15 @@ function renderNoPuzzle(message) {
 
 function renderStats() {
   const stats = store.stats(today);
-  const averages = Object.entries(LEVELS).map(([key, level]) =>
-    el('tr', {}, el('td', {}, level.name),
-      el('td', {}, stats.averageByLevel[key] === null ? '—' : formatNumber(stats.averageByLevel[key])),
-      el('td', {}, formatNumber(maxTotal(key)))));
+  const scoreOrDash = (score) => (score === null ? '—' : formatNumber(score));
   document.getElementById('stats-body').replaceChildren(
     el('div', { className: 'stat-grid' },
       el('div', {}, el('b', {}, String(stats.played)), 'Played'),
       el('div', {}, el('b', {}, String(stats.currentStreak)), 'Streak'),
       el('div', {}, el('b', {}, String(stats.bestStreak)), 'Best streak')),
-    el('table', {}, el('tr', {}, el('th', {}, 'Level'), el('th', {}, 'Avg score'), el('th', {}, 'Max')), ...averages),
+    el('table', {},
+      el('tr', {}, el('th', {}, 'Average score'), el('td', {}, `${scoreOrDash(stats.averageScore)} / ${formatNumber(PUZZLE_MAX)}`)),
+      el('tr', {}, el('th', {}, 'Best score'), el('td', {}, `${scoreOrDash(stats.bestScore)} / ${formatNumber(PUZZLE_MAX)}`))),
     el('p', { className: 'hint' }, 'Streaks count puzzles finished on their own day.'),
   );
 }
@@ -215,7 +226,7 @@ function renderArchive() {
     const puzzle = store.getPuzzle(date);
     const status = !puzzle ? 'Not played'
       : store.isComplete(date)
-        ? `${formatNumber(puzzle.guesses.reduce((s, g) => s + g.points, 0))} (${LEVELS[puzzle.level].name})`
+        ? `${formatNumber(puzzle.guesses.reduce((s, g) => s + g.points, 0))} / ${formatNumber(PUZZLE_MAX)}`
         : 'In progress';
     return el('li', {}, el('button', {
       onclick: () => { document.getElementById('archive-dialog').close(); openPuzzle(date); },

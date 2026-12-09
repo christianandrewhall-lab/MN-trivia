@@ -21,25 +21,26 @@ export function pointsFor(distanceMiles, levelKey) {
   return Math.round(max * Math.exp(-(distanceMiles - FULL_POINTS_RADIUS_MILES) / DECAY_MILES));
 }
 
-export function squareFor(points, levelKey) {
-  const share = points / LEVELS[levelKey].maxPerClue;
+// Squares compare against the Hard max, so using labels on a clue shows as a weaker square.
+export const PUZZLE_MAX = LEVELS.hard.maxPerClue * CLUES_PER_PUZZLE;
+
+export function squareFor(points) {
+  const share = points / LEVELS.hard.maxPerClue;
   if (share >= 0.8) return '🟩';
   if (share >= 0.5) return '🟨';
   if (share >= 0.2) return '🟧';
   return '🟥';
 }
 
-export function maxTotal(levelKey) {
-  return LEVELS[levelKey].maxPerClue * CLUES_PER_PUZZLE;
-}
-
-// Never includes answers: only number, level, score and squares.
-export function shareText({ puzzleNumber, levelKey, cluePoints, url }) {
-  const total = cluePoints.reduce((sum, points) => sum + points, 0);
-  const squares = cluePoints.map((points) => squareFor(points, levelKey)).join('');
+// Never includes answers: only number, score, squares and how many clues used labels.
+export function shareText({ puzzleNumber, clueResults, url }) {
+  const total = clueResults.reduce((sum, result) => sum + result.points, 0);
+  const squares = clueResults.map((result) => squareFor(result.points)).join('');
+  const labeledCount = clueResults.filter((result) => result.level !== 'hard').length;
   const format = (n) => n.toLocaleString('en-US');
+  const labelNote = labeledCount ? ` · labels on ${labeledCount}` : '';
   return [
-    `10,000 Clues #${puzzleNumber} (${LEVELS[levelKey].name}) ${format(total)}/${format(maxTotal(levelKey))}`,
+    `10,000 Clues #${puzzleNumber} ${format(total)}/${format(PUZZLE_MAX)}${labelNote}`,
     squares,
     url,
   ].filter(Boolean).join('\n');

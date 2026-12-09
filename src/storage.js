@@ -1,12 +1,12 @@
 import { addDays } from './core/daily.js';
-import { CLUES_PER_PUZZLE, LEVELS } from './core/scoring.js';
+import { CLUES_PER_PUZZLE } from './core/scoring.js';
 
 const STORAGE_KEY = 'mntrivia:v1';
 
 const emptyState = () => ({
   version: 1,
   settings: { cities: false, landmarks: false },
-  puzzles: {}, // date -> { level, playedOn, guesses: [{ lat, lon, miles, points }] }
+  puzzles: {}, // date -> { playedOn, guesses: [{ lat, lon, miles, points, level }] }
 });
 
 function browserStorage() {
@@ -45,9 +45,9 @@ export function createStore(backend = browserStorage()) {
     getPuzzle: (date) => state.puzzles[date] ?? null,
     isComplete: (date) => (state.puzzles[date]?.guesses.length ?? 0) >= CLUES_PER_PUZZLE,
 
-    // The first guess locks the level; later guesses keep the stored level.
-    saveGuess(date, levelKey, guess, playedOn) {
-      const puzzle = state.puzzles[date] ?? { level: levelKey, playedOn, guesses: [] };
+    // Each guess carries its own level (labels showing when it was confirmed).
+    saveGuess(date, guess, playedOn) {
+      const puzzle = state.puzzles[date] ?? { playedOn, guesses: [] };
       if (puzzle.guesses.length >= CLUES_PER_PUZZLE) return puzzle;
       puzzle.guesses.push(guess);
       state.puzzles[date] = puzzle;
@@ -64,15 +64,9 @@ export function createStore(backend = browserStorage()) {
 export function computeStats(puzzles, todayString) {
   const complete = Object.entries(puzzles).filter(([, p]) => p.guesses.length >= CLUES_PER_PUZZLE);
 
-  const averageByLevel = {};
-  for (const levelKey of Object.keys(LEVELS)) {
-    const totals = complete
-      .filter(([, p]) => p.level === levelKey)
-      .map(([, p]) => p.guesses.reduce((sum, g) => sum + g.points, 0));
-    averageByLevel[levelKey] = totals.length
-      ? Math.round(totals.reduce((a, b) => a + b, 0) / totals.length)
-      : null;
-  }
+  const totals = complete.map(([, p]) => p.guesses.reduce((sum, g) => sum + g.points, 0));
+  const averageScore = totals.length ? Math.round(totals.reduce((a, b) => a + b, 0) / totals.length) : null;
+  const bestScore = totals.length ? Math.max(...totals) : null;
 
   // Streaks only count puzzles finished on their own day (archive plays don't).
   const onTimeDates = new Set(complete.filter(([date, p]) => p.playedOn === date).map(([date]) => date));
@@ -89,5 +83,5 @@ export function computeStats(puzzles, todayString) {
   let currentStreak = 0;
   while (onTimeDates.has(cursor)) { currentStreak += 1; cursor = addDays(cursor, -1); }
 
-  return { played: complete.length, currentStreak, bestStreak, averageByLevel };
+  return { played: complete.length, currentStreak, bestStreak, averageScore, bestScore };
 }

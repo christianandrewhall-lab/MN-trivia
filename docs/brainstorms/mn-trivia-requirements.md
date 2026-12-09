@@ -25,13 +25,13 @@ A free, browser-based daily puzzle about Minnesota. Each day, players get 5 clue
 **Map & Difficulty**
 - R9. The map shows Minnesota only, with state and county outlines. It shows no place names unless the label settings turn them on, so the map never gives away answers.
 - R10. Label toggles: **City names** on/off and **Major landmarks** (big lakes, rivers, state parks) on/off.
-- R11. The labels set the level. There is no separate picker. **Hard** = no labels, max 1,000 points per clue (5,000 total). **Medium** = landmarks only, max 800 (4,000). **Easy** = city names on, with or without landmarks, max 600 (3,000).
-- R11a. The level is locked when the player makes their first guess. Labels can't be changed until the puzzle is over.
-- R12. The level is shown in the results and the share text.
+- R11. Labels set the level **for each clue**. There is no separate picker. **Hard** = no labels (max 1,000 for that clue). **Medium** = landmarks only (800). **Easy** = city names on (600). The puzzle total is always out of 5,000.
+- R11a. The player can change labels before any guess. The labels showing when they press Confirm set that clue's max. Labels are frozen only while an answer is shown. *(Changed 2026-12-09: it used to lock at the first guess.)*
+- R12. The results show which clues used labels. The share text says how many (e.g. "· labels on 2"), and its squares are measured against 1,000, so a labeled clue can't earn a green square.
 
 **Player Data**
 - R13. No accounts. Results, streak (days in a row played), and settings are saved in the browser.
-- R14. Stats screen: games played, current streak, best streak, average score per level.
+- R14. Stats screen: games played, current streak, best streak, average score and best score.
 
 **Content (Fact Bank)**
 - R15. Each fact has: clue text, answer name, coordinates, category (geography, history, sports, culture, nature, food, etc.), explanation, source URL and review status.
@@ -57,7 +57,7 @@ A free, browser-based daily puzzle about Minnesota. Each day, players get 5 clue
 - **Daily format** over unlimited play: brings players back each day and makes scores shareable. The archive gives replay without spoiling future puzzles.
 - **Unlabeled map by default on Hard**: a normal web map shows town names and gives answers away. Labels are a difficulty setting.
 - **Labels set the level and the max points, same clues for everyone**: fewer settings, a fair penalty for using labels, and content stays at about 1,800 facts per year instead of about 5,500.
-- **Level locks at the first guess**: stops a player from turning labels on for one hard clue and off again.
+- **Per-clue labels (2026-12-09)**: a hint only costs points on the clue where it's used. Share squares use the Hard max, so labeled clues still look weaker than clean ones.
 - **Claude drafts, owner reviews**: the only practical way to write ~5 facts a day. Reviewing is the main ongoing work.
 - **Static hosting (GitHub Pages)**: no server and no cost. The daily puzzle is picked from the date in the browser.
 

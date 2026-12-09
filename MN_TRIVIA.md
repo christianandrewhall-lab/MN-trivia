@@ -8,7 +8,7 @@
 - **Requirements:** `docs/brainstorms/mn-trivia-requirements.md` (source of truth for product behavior)
 - **Hosting:** GitHub Pages (static, no backend)
 - **Content:** `content/facts/` — Claude drafts, owner approves. Only `approved` facts are scheduled.
-- **Levels:** Labels set the level. Hard = no labels (max 5,000), Medium = landmarks only (4,000), Easy = cities on (3,000). Locked at the first guess.
+- **Levels:** set per clue by the labels showing at Confirm: Hard = none (max 1,000), Medium = landmarks (800), Easy = cities (600). Total is out of 5,000.
 - **Launch:** 2026-12-09 with 30 approved facts (6 days)
 
 ## Layout

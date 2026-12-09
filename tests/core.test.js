@@ -1,5 +1,5 @@
 import { PROJECTION, project, unproject, milesBetween } from '../src/core/geo.js';
-import { levelFromLabels, pointsFor, squareFor, shareText, maxTotal } from '../src/core/scoring.js';
+import { levelFromLabels, pointsFor, squareFor, shareText, PUZZLE_MAX } from '../src/core/scoring.js';
 import { centralDateString, puzzleNumberFor, dateForPuzzle, playableDates } from '../src/core/daily.js';
 import { createStore, computeStats } from '../src/storage.js';
 
@@ -46,19 +46,23 @@ test('labels set level: cities→easy, landmarks→medium, none→hard', () => {
   assert(levelFromLabels({ cities: false, landmarks: false }) === 'hard', 'none');
 });
 test('square thresholds at 80/50/20%', () => {
-  assert(squareFor(800, 'hard') === '🟩', '80%');
-  assert(squareFor(799, 'hard') === '🟨', '79.9%');
-  assert(squareFor(500, 'hard') === '🟨', '50%');
-  assert(squareFor(200, 'hard') === '🟧', '20%');
-  assert(squareFor(199, 'hard') === '🟥', '19.9%');
-  assert(squareFor(480, 'easy') === '🟩', 'easy 80%');
+  assert(squareFor(800) === '🟩', '80%');
+  assert(squareFor(799) === '🟨', '79.9%');
+  assert(squareFor(500) === '🟨', '50%');
+  assert(squareFor(200) === '🟧', '20%');
+  assert(squareFor(199) === '🟥', '19.9%');
+  assert(squareFor(600) === '🟨', 'perfect Easy clue (600) is only yellow vs the Hard max');
 });
-test('share text has number, level, score, squares and no answers', () => {
-  const text = shareText({ puzzleNumber: 3, levelKey: 'hard', cluePoints: [1000, 600, 100, 900, 850], url: 'https://x.test' });
-  assert(text.startsWith('10,000 Clues #3 (Hard) 3,450/5,000'), text);
+test('share text: number, score/5,000, squares, label count, no answers', () => {
+  const clueResults = [[1000, 'hard'], [600, 'easy'], [100, 'hard'], [900, 'hard'], [850, 'medium']]
+    .map(([points, level]) => ({ points, level }));
+  const text = shareText({ puzzleNumber: 3, clueResults, url: 'https://x.test' });
+  assert(text.startsWith('10,000 Clues #3 3,450/5,000 · labels on 2'), text);
+  const clean = shareText({ puzzleNumber: 1, clueResults: clueResults.map((r) => ({ ...r, level: 'hard' })) });
+  assert(!clean.includes('labels'), 'no-label puzzle should not mention labels');
   assert(text.includes('🟩🟨🟥🟩🟩'), text);
   assert(!/Itasca|Duluth/.test(text), 'answer leaked');
-  assert(maxTotal('easy') === 3000, 'easy max');
+  assert(PUZZLE_MAX === 5000, 'puzzle max');
 });
 
 // --- daily ---
@@ -85,46 +89,47 @@ const memoryBackend = () => {
   const data = {};
   return { getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = v; }, removeItem: (k) => { delete data[k]; } };
 };
-const guess = (points) => ({ lat: 45, lon: -94, miles: 1, points });
+const guess = (points, level = 'hard') => ({ lat: 45, lon: -94, miles: 1, points, level });
 
-test('progress resumes after reload with locked level', () => {
+test('progress resumes after reload; each guess keeps its own level', () => {
   const backend = memoryBackend();
   const store = createStore(backend);
-  store.saveGuess('2026-12-11', 'hard', guess(900), '2026-12-11');
-  store.saveGuess('2026-12-11', 'easy', guess(500), '2026-12-11'); // level ignored after first guess
+  store.saveGuess('2026-12-11', guess(900, 'hard'), '2026-12-11');
+  store.saveGuess('2026-12-11', guess(500, 'easy'), '2026-12-11');
   const reloaded = createStore(backend).getPuzzle('2026-12-11');
   assert(reloaded.guesses.length === 2, 'guesses');
-  assert(reloaded.level === 'hard', 'level not locked');
+  assert(reloaded.guesses[0].level === 'hard' && reloaded.guesses[1].level === 'easy', 'per-guess levels lost');
 });
 test('completed puzzle cannot take more guesses', () => {
   const store = createStore(memoryBackend());
-  for (let i = 0; i < 6; i++) store.saveGuess('2026-12-09', 'hard', guess(100), '2026-12-09');
+  for (let i = 0; i < 6; i++) store.saveGuess('2026-12-09', guess(100), '2026-12-09');
   assert(store.getPuzzle('2026-12-09').guesses.length === 5, 'extra guess saved');
   assert(store.isComplete('2026-12-09'), 'not complete');
 });
 test('streaks count same-day plays only; best streak kept', () => {
-  const done = (date, playedOn, level = 'hard') => ({ level, playedOn, guesses: [1, 2, 3, 4, 5].map(() => guess(500)) });
+  const done = (date, playedOn, points = 500) => ({ playedOn, guesses: [1, 2, 3, 4, 5].map(() => guess(points)) });
   const puzzles = {
     '2026-12-09': done('2026-12-09', '2026-12-09'),
     '2026-12-10': done('2026-12-10', '2026-12-10'),
     '2026-12-11': done('2026-12-11', '2026-12-11'),
     '2026-12-13': done('2026-12-13', '2026-12-13'),
     '2026-12-12': done('2026-12-12', '2026-12-14'), // archive play: no streak credit
-    '2026-12-14': done('2026-12-14', '2026-12-14', 'easy'),
+    '2026-12-14': done('2026-12-14', '2026-12-14', 800),
   };
   const stats = computeStats(puzzles, '2026-12-14');
   assert(stats.played === 6, `played ${stats.played}`);
   assert(stats.bestStreak === 3, `best ${stats.bestStreak}`);
   assert(stats.currentStreak === 2, `current ${stats.currentStreak}`);
-  assert(stats.averageByLevel.hard === 2500 && stats.averageByLevel.easy === 2500, 'averages');
-  assert(stats.averageByLevel.medium === null, 'unplayed level should be null');
+  assert(stats.averageScore === 2750, `average ${stats.averageScore}`);
+  assert(stats.bestScore === 4000, `best ${stats.bestScore}`);
+  assert(computeStats({}, '2026-12-14').averageScore === null, 'no games should be null');
   assert(computeStats(puzzles, '2026-12-15').currentStreak === 2, 'streak should survive until today is missed');
   assert(computeStats(puzzles, '2026-12-16').currentStreak === 0, 'streak should reset');
 });
 test('blocked or corrupt storage does not crash', () => {
   const store = createStore(null);
   assert(store.persistent === false, 'should report non-persistent');
-  store.saveGuess('2026-12-09', 'hard', guess(1), '2026-12-09');
+  store.saveGuess('2026-12-09', guess(1), '2026-12-09');
   const corrupt = memoryBackend();
   corrupt.setItem('mntrivia:v1', '{not json');
   assert(createStore(corrupt).getPuzzle('2026-12-09') === null, 'corrupt not reset');
