@@ -244,7 +244,6 @@ Puzzle states: `not started → in progress (level locked, guesses 1–5 saved) 
 | Census download not approved or unavailable | Ask early. A fallback is an official MN Geospatial Commons county layer, also with approval. |
 | A wrong fact or coordinate goes live | The validator checks the bounding box. The owner's review checklist checks coordinates on a map. A fact can be fixed after launch without changing the schedule. |
 | Players see future answers in the public repo | Accepted in the origin doc for a casual game. |
-| Personal project in a work OneDrive folder pushed to a personal GitHub | Owner's call. Nothing work-related is in this repo. |
 | GitHub Pages cache delays a hotfix | Minor. Pages updates within minutes. |
 
 ## Documentation / Operational Notes
