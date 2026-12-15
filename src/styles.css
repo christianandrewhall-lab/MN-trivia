@@ -230,31 +230,42 @@ button.secondary { background: transparent; color: var(--accent); border: 1px so
 .compass .ink { fill: var(--compass-ink); }
 .compass text { font-family: var(--font-display); font-size: 13px; fill: var(--compass-ink); }
 
-.mn-map { display: block; width: 100%; height: auto; max-height: 78vh; touch-action: manipulation; }
+.mn-map { display: block; width: 100%; height: auto; max-height: 78vh; touch-action: none; --zoom: 1; }
 .mn-map.interactive { cursor: crosshair; }
-.mn-map .counties path { fill: var(--land); stroke: var(--county); stroke-width: 1; stroke-dasharray: var(--county-dash); }
+.mn-map.zoomed:not(.interactive) { cursor: grab; }
+.mn-map.panning { cursor: grabbing; }
+.mn-map .counties path { fill: var(--land); stroke: var(--county); stroke-width: calc(1px / var(--zoom)); stroke-dasharray: var(--county-dash); }
 .mn-map .water { display: none; pointer-events: none; }
 .mn-map .water.visible { display: inline; }
-.mn-map .lakes { fill: var(--lake); stroke: var(--lake-edge); stroke-width: 1; }
-.mn-map .rivers { fill: none; stroke: var(--river); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.mn-map .distance-label { font-family: var(--font-display); font-size: 20px; fill: var(--line); paint-order: stroke; stroke: var(--label-halo); stroke-width: 5px; }
-.mn-map .state { fill: none; stroke: var(--state); stroke-width: var(--state-width); stroke-linejoin: round; }
+.mn-map .lakes { fill: var(--lake); stroke: var(--lake-edge); stroke-width: calc(1px / var(--zoom)); }
+.mn-map .rivers { fill: none; stroke: var(--river); stroke-width: calc(2px / var(--zoom)); stroke-linejoin: round; stroke-linecap: round; }
+.mn-map .distance-label { font-family: var(--font-display); font-size: calc(20px / var(--zoom)); fill: var(--line); paint-order: stroke; stroke: var(--label-halo); stroke-width: calc(5px / var(--zoom)); }
+.mn-map .state { fill: none; stroke: var(--state); stroke-width: calc(var(--state-width) * 1px / var(--zoom)); stroke-linejoin: round; }
 .mn-map .labels { display: none; pointer-events: none; }
 .mn-map .labels.visible { display: inline; }
-.mn-map .labels text { font-family: var(--font-body); font-size: 22px; paint-order: stroke; stroke: var(--label-halo); stroke-width: 5px; }
+.mn-map .labels text { font-family: var(--font-body); font-size: calc(22px / var(--zoom)); paint-order: stroke; stroke: var(--label-halo); stroke-width: calc(5px / var(--zoom)); }
 .mn-map .cities text { fill: var(--city-label); }
 .mn-map .landmarks text { fill: var(--water-label); font-style: italic; }
 .mn-map .label-dot { fill: var(--city-label); }
-.mn-map .pin { stroke: var(--surface); stroke-width: 3; }
+.mn-map .pin { stroke: var(--surface); stroke-width: calc(3px / var(--zoom)); }
 .mn-map .pin.guess { fill: var(--guess); }
 .mn-map .pin.answer { fill: var(--answer); }
-.mn-map .guess-line { stroke: var(--line); stroke-width: 2.5; stroke-dasharray: 8 6; }
-.mn-map .answer-label { font-family: var(--font-display); font-size: 22px; fill: var(--answer); paint-order: stroke; stroke: var(--label-halo); stroke-width: 5px; }
+.mn-map .guess-line { stroke: var(--line); stroke-width: calc(2.5px / var(--zoom)); stroke-dasharray: 8 6; }
+.mn-map .answer-label { font-family: var(--font-display); font-size: calc(22px / var(--zoom)); fill: var(--answer); paint-order: stroke; stroke: var(--label-halo); stroke-width: calc(5px / var(--zoom)); }
 .mn-map .crosshair { pointer-events: none; display: none; }
 .mn-map .crosshair.visible { display: inline; }
-.mn-map .crosshair line { stroke: var(--crosshair); stroke-width: 1.5; stroke-dasharray: 4 4; }
-.mn-map .crosshair circle { fill: none; stroke: var(--crosshair); stroke-width: 2; }
-.mn-map .crosshair text { font-family: var(--font-body); font-size: 18px; fill: var(--ink); paint-order: stroke; stroke: var(--label-halo); stroke-width: 5px; }
+.mn-map .crosshair line { stroke: var(--crosshair); stroke-width: calc(1.5px / var(--zoom)); stroke-dasharray: 4 4; }
+.mn-map .crosshair circle { fill: none; stroke: var(--crosshair); stroke-width: calc(2px / var(--zoom)); }
+.mn-map .crosshair text { font-family: var(--font-body); font-size: calc(18px / var(--zoom)); fill: var(--ink); paint-order: stroke; stroke: var(--label-halo); stroke-width: calc(5px / var(--zoom)); }
+
+/* Zoom buttons sit bottom-right over the map; the compass owns the top-right corner. */
+#map { position: relative; }
+.zoom-controls { position: absolute; right: 0.5rem; bottom: 0.5rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.zoom-controls button {
+  width: 2.2rem; height: 2.2rem; padding: 0; font-size: 1.2rem; line-height: 1;
+  background: var(--surface); color: var(--ink); border: 2px solid var(--surface-border); opacity: 0.92;
+}
+.zoom-controls button:hover { opacity: 1; }
 
 dialog { max-width: 420px; width: calc(100% - 2rem); padding: 1.2rem 1.4rem; }
 dialog::backdrop { background: rgba(30, 20, 10, 0.5); }

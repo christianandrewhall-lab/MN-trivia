@@ -156,6 +156,7 @@ function renderClue() {
   const guesses = store.getPuzzle(session.date)?.guesses ?? [];
   const fact = cluesFor(session.date)[guesses.length];
   renderLabelControls();
+  map.resetView(); // each clue starts from the whole state
   map.clearMarks();
   map.setInteractive(true);
   if (session.pendingGuess) map.showGuess(session.pendingGuess);
@@ -230,6 +231,7 @@ function renderSummary() {
   renderLabelControls();
 
   map.setInteractive(false);
+  map.resetView();
   map.showResults(puzzle.guesses.map((guess, i) => ({ guess, answer: facts[i], answerName: String(i + 1) })));
 
   const shareStatus = el('p', { className: 'hint' });
